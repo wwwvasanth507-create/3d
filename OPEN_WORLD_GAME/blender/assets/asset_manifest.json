@@ -1,0 +1,236 @@
+{
+  "blender_version": "5.3.1",
+  "generated_at": "2026-12-23T23:45:40",
+  "elapsed_seconds": 9.49,
+  "textures": {
+    "asphalt_albedo": "C:\\githubrepos\\3d\\OPEN_WORLD_GAME\\godot\\assets\\textures\\asphalt_albedo.png",
+    "asphalt_rough": "C:\\githubrepos\\3d\\OPEN_WORLD_GAME\\godot\\assets\\textures\\asphalt_roughness.png",
+    "grass_albedo": "C:\\githubrepos\\3d\\OPEN_WORLD_GAME\\godot\\assets\\textures\\grass_albedo.png",
+    "grass_rough": "C:\\githubrepos\\3d\\OPEN_WORLD_GAME\\godot\\assets\\textures\\grass_roughness.png",
+    "concrete_albedo": "C:\\githubrepos\\3d\\OPEN_WORLD_GAME\\godot\\assets\\textures\\concrete_albedo.png",
+    "concrete_rough": "C:\\githubrepos\\3d\\OPEN_WORLD_GAME\\godot\\assets\\textures\\concrete_roughness.png",
+    "sidewalk_albedo": "C:\\githubrepos\\3d\\OPEN_WORLD_GAME\\godot\\assets\\textures\\sidewalk_albedo.png",
+    "facade_glass": "C:\\githubrepos\\3d\\OPEN_WORLD_GAME\\godot\\assets\\textures\\building_facade_glass.png",
+    "facade_warm": "C:\\githubrepos\\3d\\OPEN_WORLD_GAME\\godot\\assets\\textures\\building_facade_warm.png",
+    "bark_albedo": "C:\\githubrepos\\3d\\OPEN_WORLD_GAME\\godot\\assets\\textures\\bark_albedo.png"
+  },
+  "assets": {
+    "building_tower_a": {
+      "vertices": 456,
+      "triangles": 840,
+      "bbox_size": [
+        15.4,
+        15.4,
+        25.8
+      ],
+      "bbox_min": [
+        -7.7,
+        -7.7,
+        0.0
+      ],
+      "file": "building_tower_a.glb",
+      "path": "C:\\githubrepos\\3d\\OPEN_WORLD_GAME\\godot\\assets\\models\\building_tower_a.glb",
+      "bytes": 225024,
+      "valid": true
+    },
+    "building_tower_b": {
+      "vertices": 232,
+      "triangles": 396,
+      "bbox_size": [
+        13.0,
+        12.411,
+        16.45
+      ],
+      "bbox_min": [
+        -6.5,
+        -6.911,
+        0.0
+      ],
+      "file": "building_tower_b.glb",
+      "path": "C:\\githubrepos\\3d\\OPEN_WORLD_GAME\\godot\\assets\\models\\building_tower_b.glb",
+      "bytes": 213964,
+      "valid": true
+    },
+    "building_village_house": {
+      "vertices": 198,
+      "triangles": 320,
+      "bbox_size": [
+        10.2,
+        10.403,
+        8.0
+      ],
+      "bbox_min": [
+        -5.1,
+        -6.003,
+        0.0
+      ],
+      "file": "building_village_house.glb",
+      "path": "C:\\githubrepos\\3d\\OPEN_WORLD_GAME\\godot\\assets\\models\\building_village_house.glb",
+      "bytes": 110500,
+      "valid": true
+    },
+    "streetlight": {
+      "vertices": 120,
+      "triangles": 220,
+      "bbox_size": [
+        0.52,
+        2.3,
+        7.11
+      ],
+      "bbox_min": [
+        -0.26,
+        -2.04,
+        0.0
+      ],
+      "file": "streetlight.glb",
+      "path": "C:\\githubrepos\\3d\\OPEN_WORLD_GAME\\godot\\assets\\models\\streetlight.glb",
+      "bytes": 14212,
+      "valid": true
+    },
+    "tree_pine": {
+      "vertices": 110,
+      "triangles": 196,
+      "bbox_size": [
+        4.879,
+        4.986,
+        8.7
+      ],
+      "bbox_min": [
+        -2.541,
+        -2.574,
+        0.0
+      ],
+      "file": "tree_pine.glb",
+      "path": "C:\\githubrepos\\3d\\OPEN_WORLD_GAME\\godot\\assets\\models\\tree_pine.glb",
+      "bytes": 98428,
+      "valid": true
+    },
+    "tree_broadleaf": {
+      "vertices": 358,
+      "triangles": 684,
+      "bbox_size": [
+        5.207,
+        4.668,
+        7.555
+      ],
+      "bbox_min": [
+        -2.544,
+        -2.35,
+        0.0
+      ],
+      "file": "tree_broadleaf.glb",
+      "path": "C:\\githubrepos\\3d\\OPEN_WORLD_GAME\\godot\\assets\\models\\tree_broadleaf.glb",
+      "bytes": 110488,
+      "valid": true
+    },
+    "rock_boulder": {
+      "vertices": 62,
+      "triangles": 120,
+      "bbox_size": [
+        3.044,
+        2.596,
+        1.37
+      ],
+      "bbox_min": [
+        -1.608,
+        -1.256,
+        0.11
+      ],
+      "file": "rock_boulder.glb",
+      "path": "C:\\githubrepos\\3d\\OPEN_WORLD_GAME\\godot\\assets\\models\\rock_boulder.glb",
+      "bytes": 94200,
+      "valid": true
+    },
+    "bench_park": {
+      "vertices": 208,
+      "triangles": 372,
+      "bbox_size": [
+        1.9,
+        0.579,
+        0.907
+      ],
+      "bbox_min": [
+        -0.95,
+        -0.265,
+        0.0
+      ],
+      "file": "bench_park.glb",
+      "path": "C:\\githubrepos\\3d\\OPEN_WORLD_GAME\\godot\\assets\\models\\bench_park.glb",
+      "bytes": 24456,
+      "valid": true
+    },
+    "car_chassis": {
+      "vertices": 994,
+      "triangles": 1908,
+      "bbox_size": [
+        2.102,
+        4.7,
+        1.18
+      ],
+      "bbox_min": [
+        -1.051,
+        -2.35,
+        0.205
+      ],
+      "file": "car_chassis.glb",
+      "path": "C:\\githubrepos\\3d\\OPEN_WORLD_GAME\\godot\\assets\\models\\car_chassis.glb",
+      "bytes": 95416,
+      "valid": true
+    },
+    "car_wheel": {
+      "vertices": 136,
+      "triangles": 240,
+      "bbox_size": [
+        0.29,
+        0.68,
+        0.673
+      ],
+      "bbox_min": [
+        -0.145,
+        -0.34,
+        -0.337
+      ],
+      "file": "car_wheel.glb",
+      "path": "C:\\githubrepos\\3d\\OPEN_WORLD_GAME\\godot\\assets\\models\\car_wheel.glb",
+      "bytes": 15216,
+      "valid": true
+    },
+    "player_character": {
+      "vertices": 810,
+      "triangles": 1548,
+      "bbox_size": [
+        0.759,
+        0.336,
+        1.78
+      ],
+      "bbox_min": [
+        -0.38,
+        -0.166,
+        0.002
+      ],
+      "file": "player_character.glb",
+      "path": "C:\\githubrepos\\3d\\OPEN_WORLD_GAME\\godot\\assets\\models\\player_character.glb",
+      "bytes": 151936,
+      "valid": true
+    },
+    "npc_character": {
+      "vertices": 810,
+      "triangles": 1548,
+      "bbox_size": [
+        0.759,
+        0.336,
+        1.78
+      ],
+      "bbox_min": [
+        -0.38,
+        -0.166,
+        0.002
+      ],
+      "file": "npc_character.glb",
+      "path": "C:\\githubrepos\\3d\\OPEN_WORLD_GAME\\godot\\assets\\models\\npc_character.glb",
+      "bytes": 151916,
+      "valid": true
+    }
+  },
+  "all_valid": true
+}

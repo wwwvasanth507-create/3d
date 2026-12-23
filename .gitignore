@@ -1,0 +1,33 @@
+# Godot 4 cache and temp files
+OPEN_WORLD_GAME/godot/.godot/
+OPEN_WORLD_GAME/godot/android/build/build/
+OPEN_WORLD_GAME/godot/android/.build_version
+
+# Blender backup files
+*.blend1
+*.blend2
+*.blend@
+
+# Large build artifacts & backups (keep structure via .gitkeep)
+OPEN_WORLD_GAME/builds/windows/*.exe
+OPEN_WORLD_GAME/builds/windows/*.pck
+OPEN_WORLD_GAME/builds/windows/*.zip
+OPEN_WORLD_GAME/builds/android/*.apk
+OPEN_WORLD_GAME/builds/android/*.aab
+OPEN_WORLD_GAME/builds/android/*.idsig
+OPEN_WORLD_GAME/backups/*.zip
+
+# Secrets & keystores (NEVER commit credentials or signing keys)
+*.keystore
+*.jks
+*.pem
+*.key
+.env
+.env.*
+
+# Logs & OS junk
+*.log
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
