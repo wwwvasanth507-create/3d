@@ -15,3 +15,7 @@
 - **PC (`HIGH`, RTX 4050 1280×720):** Maintain **≥ 60 FPS** comfortably (ideally 80–120+ FPS), VRAM usage `< 1.5 GB`.
 - **PC (`MEDIUM`):** Smooth **≥ 90 FPS**.
 - **PC (`LOW`) / Android:** Optimized `MultiMesh` density, reduced shadow range, disabled SSAO/SSIL, compressed textures (`ETC2/ASTC`).
+
+## V1 Measured Baseline (Pre-V2 Upgrade)
+- **`HIGH` (`1280×720`, Vulkan Forward+):** **`165 FPS`**, **`VRAM: 1,646.7 MB`**, **`Static RAM: 111.5 MB`**, **`Draw Calls: 819`**, **`Primitives: 252,237`**
+- **`MEDIUM`:** **`146 FPS`** | **`LOW`:** **`60 FPS` (capped)**

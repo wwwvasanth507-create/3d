@@ -47,7 +47,7 @@ def build_temple(out_glb, b_dir):
     m_granite = make_pbr_tex_mat("Mat_TempleGranite", "granite_chola", roughness=0.80, normal_strength=1.25, uv_scale=(0.55, 0.55))
     m_plinth = make_pbr_tex_mat("Mat_TemplePlinth", "granite_moss", roughness=0.84, normal_strength=1.2, uv_scale=(0.6, 0.6))
     m_gold = make_pbr_tex_mat("Mat_TempleGold", "chola_gold", metallic=0.92, roughness=0.22, normal_strength=0.7)
-    m_nandi = make_pbr_tex_mat("Mat_NandiStone", "granite_moss", tint_color=(0.45, 0.45, 0.48, 1.0), roughness=0.45)
+    m_nandi = make_pbr_tex_mat("Mat_NandiStone", "granite_chola", tint_color=(0.76, 0.72, 0.66, 1.0), roughness=0.72)
     m_dark = make_pbr_tex_mat("Mat_Sanctum", base_color=(0.04, 0.03, 0.02, 1.0), roughness=0.95)
 
     p = []
@@ -95,15 +95,20 @@ def build_temple(out_glb, b_dir):
     for i in range(6):
         p.append(add_box_pbr(f"Stair_{i}", (9.8, 1.15, 0.42), (0, 27.2 + i * 0.95, 2.3 - i * 0.36), material=m_plinth, uv_scale=0.25))
 
-    # Nandi pavilion & monolithic Nandi bull
+    # Nandi pavilion & seated monolithic granite Nandi bull (grounded properly on plinth, facing sanctum!)
     p.append(add_box_pbr("NandiBase", (10.6, 12.2, 1.8), (0, 42.0, 0.9), material=m_plinth, uv_scale=0.2))
     for px in (-4.4, 4.4):
         for py in (37.2, 46.8):
             p.append(add_cyl_pbr(f"NP_{px}_{py}", 0.48, 0.42, 6.2, 10, (px, py, 4.9), material=m_granite))
     p.append(add_box_pbr("NandiRoof", (11.4, 12.8, 1.0), (0, 42.0, 8.3), material=m_plinth))
-    p.append(add_sphere_pbr("NandiBody", 1.85, 14, 10, (0, 42.0, 3.3), (1.05, 1.65, 0.92), material=m_nandi))
-    p.append(add_sphere_pbr("NandiHump", 0.92, 10, 8, (0, 40.6, 4.4), (0.85, 0.85, 0.82), material=m_nandi))
-    p.append(add_sphere_pbr("NandiHead", 0.86, 10, 8, (0, 39.2, 4.2), (0.85, 1.25, 0.85), material=m_nandi))
+    p.append(add_box_pbr("NandiPedestal", (3.6, 5.4, 0.55), (0, 42.0, 2.05), material=m_plinth))
+    p.append(add_box_pbr("NandiTorso", (2.1, 3.6, 1.35), (0, 42.2, 2.85), material=m_nandi, bevel=0.38))
+    p.append(add_sphere_pbr("NandiHump", 0.76, 10, 8, (0, 40.9, 3.72), (0.82, 0.92, 0.78), material=m_nandi))
+    p.append(add_box_pbr("NandiHead", (1.05, 1.45, 0.95), (0, 39.8, 3.45), (0.28, 0, 0), material=m_nandi, bevel=0.24))
+    for hx in (-0.42, 0.42):
+        p.append(add_cyl_pbr(f"NandiHorn_{hx}", 0.14, 0.04, 0.65, 8, (hx, 40.1, 4.10), (-0.35, hx * 0.6, 0), material=m_nandi))
+    p.append(add_box_pbr("NandiLegF", (2.35, 1.1, 0.52), (0, 40.8, 2.38), material=m_nandi, bevel=0.14))
+    p.append(add_box_pbr("NandiLegB", (2.45, 1.2, 0.56), (0, 43.4, 2.40), material=m_nandi, bevel=0.14))
 
     merged = apply_and_join(p, "BrihadeeswararV2")
     _save(b_dir, "brihadeeswarar_temple_v2.blend")

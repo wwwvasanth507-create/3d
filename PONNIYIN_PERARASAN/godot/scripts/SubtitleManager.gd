@@ -28,12 +28,12 @@ func _load_dialogue() -> void:
 func get_line(line_id: String) -> Dictionary:
 	return _lines.get(line_id, {})
 
-func show_line(line_id: String) -> bool:
+func show_line(line_id: String, override_duration: float = -1.0) -> bool:
 	if not _lines.has(line_id):
 		return false
 	last_line_id = line_id
 	var entry: Dictionary = _lines[line_id]
-	_hide_timer = float(entry.get("duration", 6.0))
+	_hide_timer = override_duration if override_duration > 0.0 else float(entry.get("duration", 6.0))
 	# Play real Tamil voice file automatically if present in res://audio/voices/
 	var vpath := str(entry.get("voice_path", ""))
 	if vpath != "" and ResourceLoader.exists(vpath) and DisplayServer.get_name() != "headless":
@@ -41,6 +41,12 @@ func show_line(line_id: String) -> bool:
 		_voice_player.play()
 	subtitle_shown.emit(entry)
 	return true
+
+func clear_subtitle() -> void:
+	_hide_timer = 0.0
+	if _voice_player and _voice_player.playing:
+		_voice_player.stop()
+	subtitle_hidden.emit()
 
 func _process(delta: float) -> void:
 	if _hide_timer > 0.0:

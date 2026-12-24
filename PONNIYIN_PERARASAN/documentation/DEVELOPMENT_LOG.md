@@ -16,3 +16,12 @@
 - Captured and visually inspected real Vulkan Forward+ screenshots on RTX 4050; fixed 6 real visual defects (stiff cape → curved shawl, bulging eyes → eyelids, detached sword → connected hilt/blade, disappearing palm leaflets → manifold double-sided blades, blocky mint shrubs → botanical sprays, backward spawn → facing Gopuram).
 - Verified live benchmarks: **`HIGH: 165 FPS`**, **`MEDIUM: 146 FPS`**, **`LOW: 60 FPS (cap)`**, `VRAM: 1646.7 MB`, `StaticRAM: 111.5 MB`.
 - Regression test **`REG_TEST_EXIT=0`**, rebuilt `PonniyinPerarasan.exe` (`171.21 MB`, `WIN_EXIT=0`) & `PonniyinPerarasan.apk` (`97.9 MB`, `APKSIGNER_EXIT=0`).
+
+## 2026-12-24 — Production Phase 2: Graphics V2 Complete (`0.2.0`)
+- Preserved V1 builds in `backups/v1.0_builds/PonniyinPerarasan_V1.{exe,apk}` and completed 6 Phase 1 audit reports.
+- Generated V2 PBR material additions/refinements (21 complete 1024×1024 sets), 9 V2 rigged characters (incl. Everyday/Ceremonial/Battle-Ready Rajaraja variants, 19 animations each), modest 3-tier `gopuram_rajarajan.glb`, Houses B & C, market props, and rolling bullock cart parts.
+- Integrated `AmbientAudio.gd`, `LivingNPC.gd`, `MovingCart.gd`, `CinematicDirector.gd` (skippable Scene 01/02 intro & Scene 05 4-shot Captain Veerapandi dialogue with exact Tamil screenplay lines `[C]`), `DebugPanel.gd` (`F3`), updated `GameState.gd` (Mission 001 stages 0–6, appearance variants), `RajarajaPlayer.gd`, `CholaVillageWorld.gd`, `HUD.gd`, and `PauseMenu.gd`.
+- Ran real RTX 4050 screenshot QA (`01`–`09`), catching and fixing 5 visual defects: dark Nandi sphere → sculpted seated granite Nandi; `chola_house_c.glb` wing roof poke-through; split scabbard clipping through hip + lowered resting sword pitch; neck-jaw pinch crease & eye/joint proportions; Nandi pavilion overlap with *gopuram* (widened terrain to `320×320 m`, moved temple to `z = -110.0` with open `9.5 m` *prakara* courtyard).
+- Verified `test_ponniyin_perarasan.gd` (`TEST_EXIT=0`), `HIGH` **148.8 FPS** (`2,173.2 MB` VRAM), `MEDIUM` **147.1 FPS**, `LOW` **60.0 FPS** cap.
+- Rebuilt & verified `builds/windows/PonniyinPerarasan.exe` (`232.46 MB`, smoke exit `0`) and signed `builds/android/PonniyinPerarasan.apk` (`159.24 MB`, `versionCode=2`, `apksigner` exit `0`).
+- Published 7 required V2 completion reports (`GRAPHICS_V2_COMPLETION_REPORT.md`, `CHARACTER_V2_REPORT.md`, `ENVIRONMENT_V2_REPORT.md`, `MISSION_001_REPORT.md`, `AUDIO_SUBTITLE_REPORT.md`, `PERFORMANCE_V2_REPORT.md`, `KNOWN_ISSUES.md`).

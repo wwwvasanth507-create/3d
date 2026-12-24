@@ -25,6 +25,7 @@ PONNIYIN_PERARASAN/builds/android/*.apk
 PONNIYIN_PERARASAN/builds/android/*.aab
 PONNIYIN_PERARASAN/builds/android/*.idsig
 PONNIYIN_PERARASAN/backups/*.zip
+PONNIYIN_PERARASAN/backups/v*_builds/
 
 # Secrets & keystores (NEVER commit credentials or signing keys)
 *.keystore

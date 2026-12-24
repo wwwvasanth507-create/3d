@@ -4,10 +4,10 @@ signal preset_changed(name_str: String)
 signal time_preset_changed(name_str: String)
 
 const PRESETS := ["HIGH", "MEDIUM", "LOW"]
-const TIME_PRESETS := ["Morning", "Afternoon", "Golden Evening"]
+const TIME_PRESETS := ["Early Morning", "Bright Daytime", "Late Afternoon", "Golden Evening", "Night"]
 
 var current_preset: String = "HIGH"
-var current_time_preset: String = "Golden Evening"
+var current_time_preset: String = "Late Afternoon" # Natural, cinematic, NO heavy orange wash!
 var world_env: WorldEnvironment = null
 var sun_light: DirectionalLight3D = null
 var sky_mat: ShaderMaterial = null
@@ -35,7 +35,7 @@ func apply_preset(p: String) -> void:
 	match up:
 		"LOW":
 			if vp:
-				vp.scaling_3d_scale = 0.72 if OS.has_feature("android") else 0.80
+				vp.scaling_3d_scale = 0.72 if OS.has_feature("android") else 0.82
 				vp.msaa_3d = Viewport.MSAA_DISABLED
 			Engine.max_fps = 30 if OS.has_feature("android") else 60
 			if is_instance_valid(sun_light):
@@ -72,7 +72,7 @@ func apply_preset(p: String) -> void:
 			if is_instance_valid(world_env) and world_env.environment:
 				world_env.environment.ssao_enabled = true
 				world_env.environment.ssao_radius = 1.35
-				world_env.environment.ssao_intensity = 1.8
+				world_env.environment.ssao_intensity = 1.75
 				world_env.environment.glow_enabled = true
 				world_env.environment.fog_enabled = true
 			if is_instance_valid(refl_probe):
@@ -86,47 +86,76 @@ func apply_time_preset(tp: String) -> void:
 	if not is_instance_valid(sun_light) or not is_instance_valid(world_env):
 		return
 	var env := world_env.environment
-	var lamps_energy := 2.4
+	var lamps_e := 1.0
 	match tp:
-		"Morning":
-			sun_light.rotation_degrees = Vector3(-24.0, 52.0, 0.0)
-			sun_light.light_color = Color(1.0, 0.91, 0.78)
-			sun_light.light_energy = 1.32
-			env.ambient_light_energy = 0.52
-			env.fog_light_color = Color(0.76, 0.79, 0.84)
-			env.fog_density = 0.0028
-			if sky_mat:
-				sky_mat.set_shader_parameter("sky_top_color", Color(0.18, 0.42, 0.76))
-				sky_mat.set_shader_parameter("sky_horizon_color", Color(0.84, 0.80, 0.72))
-				sky_mat.set_shader_parameter("sun_color", Color(1.0, 0.93, 0.76))
-			lamps_energy = 2.0
-		"Afternoon":
-			sun_light.rotation_degrees = Vector3(-52.0, -28.0, 0.0)
-			sun_light.light_color = Color(1.0, 0.96, 0.88)
-			sun_light.light_energy = 1.42
-			env.ambient_light_energy = 0.58
-			env.fog_light_color = Color(0.72, 0.80, 0.88)
-			env.fog_density = 0.0018
-			if sky_mat:
-				sky_mat.set_shader_parameter("sky_top_color", Color(0.12, 0.36, 0.72))
-				sky_mat.set_shader_parameter("sky_horizon_color", Color(0.74, 0.82, 0.90))
-				sky_mat.set_shader_parameter("sun_color", Color(1.0, 0.96, 0.86))
-			lamps_energy = 0.8
-		"Golden Evening":
-			sun_light.rotation_degrees = Vector3(-19.0, -56.0, 0.0)
-			sun_light.light_color = Color(1.0, 0.76, 0.46)
-			sun_light.light_energy = 1.48
-			env.ambient_light_energy = 0.44
-			env.fog_light_color = Color(0.82, 0.64, 0.48)
+		"Early Morning":
+			sun_light.rotation_degrees = Vector3(-18.0, 58.0, 0.0)
+			sun_light.light_color = Color(0.98, 0.90, 0.80)
+			sun_light.light_energy = 1.18
+			env.ambient_light_energy = 0.50
+			env.tonemap_exposure = 0.90
+			env.fog_light_color = Color(0.75, 0.79, 0.86)
 			env.fog_density = 0.0032
 			if sky_mat:
-				sky_mat.set_shader_parameter("sky_top_color", Color(0.14, 0.24, 0.52))
-				sky_mat.set_shader_parameter("sky_horizon_color", Color(0.92, 0.60, 0.36))
-				sky_mat.set_shader_parameter("sun_color", Color(1.0, 0.78, 0.42))
-			lamps_energy = 4.6
+				sky_mat.set_shader_parameter("sky_top_color", Color(0.20, 0.38, 0.68))
+				sky_mat.set_shader_parameter("sky_horizon_color", Color(0.84, 0.82, 0.80))
+				sky_mat.set_shader_parameter("sun_color", Color(1.0, 0.93, 0.80))
+			lamps_e = 2.6
+		"Bright Daytime":
+			sun_light.rotation_degrees = Vector3(-56.0, -24.0, 0.0)
+			sun_light.light_color = Color(1.0, 0.97, 0.92)
+			sun_light.light_energy = 1.38
+			env.ambient_light_energy = 0.58
+			env.tonemap_exposure = 0.86
+			env.fog_light_color = Color(0.74, 0.82, 0.90)
+			env.fog_density = 0.0014
+			if sky_mat:
+				sky_mat.set_shader_parameter("sky_top_color", Color(0.14, 0.38, 0.74))
+				sky_mat.set_shader_parameter("sky_horizon_color", Color(0.74, 0.82, 0.90))
+				sky_mat.set_shader_parameter("sun_color", Color(1.0, 0.97, 0.88))
+			lamps_e = 0.4
+		"Late Afternoon":
+			sun_light.rotation_degrees = Vector3(-32.0, -48.0, 0.0)
+			sun_light.light_color = Color(1.0, 0.93, 0.82)
+			sun_light.light_energy = 1.34
+			env.ambient_light_energy = 0.52
+			env.tonemap_exposure = 0.88
+			env.fog_light_color = Color(0.76, 0.79, 0.82)
+			env.fog_density = 0.0019
+			if sky_mat:
+				sky_mat.set_shader_parameter("sky_top_color", Color(0.16, 0.36, 0.68))
+				sky_mat.set_shader_parameter("sky_horizon_color", Color(0.80, 0.79, 0.76))
+				sky_mat.set_shader_parameter("sun_color", Color(1.0, 0.92, 0.78))
+			lamps_e = 1.8
+		"Golden Evening":
+			sun_light.rotation_degrees = Vector3(-16.0, -58.0, 0.0)
+			sun_light.light_color = Color(1.0, 0.82, 0.58)
+			sun_light.light_energy = 1.30
+			env.ambient_light_energy = 0.44
+			env.tonemap_exposure = 0.88
+			env.fog_light_color = Color(0.76, 0.66, 0.56)
+			env.fog_density = 0.0028
+			if sky_mat:
+				sky_mat.set_shader_parameter("sky_top_color", Color(0.15, 0.25, 0.52))
+				sky_mat.set_shader_parameter("sky_horizon_color", Color(0.86, 0.66, 0.48))
+				sky_mat.set_shader_parameter("sun_color", Color(1.0, 0.84, 0.56))
+			lamps_e = 4.2
+		"Night":
+			sun_light.rotation_degrees = Vector3(-42.0, 40.0, 0.0)
+			sun_light.light_color = Color(0.42, 0.54, 0.82)
+			sun_light.light_energy = 0.28
+			env.ambient_light_energy = 0.22
+			env.tonemap_exposure = 0.95
+			env.fog_light_color = Color(0.06, 0.09, 0.16)
+			env.fog_density = 0.0036
+			if sky_mat:
+				sky_mat.set_shader_parameter("sky_top_color", Color(0.015, 0.03, 0.08))
+				sky_mat.set_shader_parameter("sky_horizon_color", Color(0.06, 0.09, 0.17))
+				sky_mat.set_shader_parameter("sun_color", Color(0.72, 0.82, 1.0))
+			lamps_e = 6.2
 	for l in lamp_lights:
 		if is_instance_valid(l):
-			l.light_energy = lamps_energy
+			l.light_energy = lamps_e
 	time_preset_changed.emit(tp)
 
 func cycle_preset() -> void:

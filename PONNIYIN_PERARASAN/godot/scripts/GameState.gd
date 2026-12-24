@@ -1,9 +1,20 @@
 extends Node
 
 signal mission_updated()
+signal appearance_changed(idx: int)
 signal toast_requested(msg: String)
 
 const SAVE_PATH := "user://ponniyin_perarasan_save.json"
+const APPEARANCE_MODELS := [
+	"res://assets/models/rajaraja_chola.glb",
+	"res://assets/models/rajaraja_ceremonial.glb",
+	"res://assets/models/rajaraja_battle.glb",
+]
+const APPEARANCE_LABELS := [
+	"Everyday Royal (சாதாரண அரச தோற்றம்)",
+	"Ceremonial (அரச சபை தோற்றம்)",
+	"Battle-Ready (போர் தோற்றம்)",
+]
 
 var player_node: Node3D = null
 var health: float = 100.0
@@ -12,9 +23,13 @@ var stamina: float = 100.0
 var max_stamina: float = 100.0
 var pon_gold: int = 200
 var subtitle_mode: int = 0 # 0=Both (Tamil+English), 1=Tamil Only, 2=English Only
+var appearance_variant: int = 0 # 0=Everyday Royal, 1=Ceremonial, 2=Battle-Ready
+var skip_intro_once: bool = false
 
-# Mission 001: காவிரியின் மைந்தன்
-var mission_stage: int = 0 # 0=Guard, 1=Canal, 2=Stele, 3=Training (3 hits), 4=Elder, 5=Complete
+# Mission 001: காவிரியின் மைந்தன் (The Son of Kaveri)
+# 0=Speak Veerapandi, 1=Speak Villagers, 2=Inspect Canal [B], 3=Read Stele [A],
+# 4=Sword Training (0/3), 5=Speak Elder Kandan, 6=Complete
+var mission_stage: int = 0
 var training_hits: int = 0
 var mission_complete: bool = false
 
@@ -34,29 +49,47 @@ func get_tamil_font() -> Font:
 		_tamil_font.font_names = PackedStringArray(["Nirmala UI", "Noto Sans Tamil", "Latha", "Sans-Serif"])
 	return _tamil_font
 
+func get_appearance_model_path() -> String:
+	return APPEARANCE_MODELS[clampi(appearance_variant, 0, APPEARANCE_MODELS.size() - 1)]
+
+func get_appearance_label() -> String:
+	return APPEARANCE_LABELS[clampi(appearance_variant, 0, APPEARANCE_LABELS.size() - 1)]
+
+func set_appearance(idx: int) -> void:
+	var clamped := clampi(idx, 0, APPEARANCE_MODELS.size() - 1)
+	if clamped == appearance_variant:
+		return
+	appearance_variant = clamped
+	appearance_changed.emit(appearance_variant)
+	toast_requested.emit(APPEARANCE_LABELS[appearance_variant])
+
+func cycle_appearance() -> void:
+	set_appearance((appearance_variant + 1) % APPEARANCE_MODELS.size())
+
 func get_objective_text() -> String:
 	match mission_stage:
 		0: return "பணி 001: காவிரியின் மைந்தன்\n[E] தளபதி வீரபாண்டியுடன் பேசுங்கள் / Speak with Captain Veerapandi"
-		1: return "பணி 001: காவிரியின் மைந்தன்\n[E] காவிரி வாய்க்கால் கரையைப் பாருங்கள் / Inspect Kaveri Canal Bank"
-		2: return "பணி 001: காவிரியின் மைந்தன்\n[E] கல்வெட்டைப் படியுங்கள் / Read Granite Inscription Stele [A]"
-		3: return "பணி 001: காவிரியின் மைந்தன்\nவாள் பயிற்சி (%d/3) / Strike Training Post [J / Click]" % training_hits
-		4: return "பணி 001: காவிரியின் மைந்தன்\n[E] பெரியவர் கந்தனைச் சந்தியுங்கள் / Speak with Elder Kandan"
-		_: return "பணி 001 நிறைவுற்றது! / MISSION 001 COMPLETE (+100 பொன்)"
+		1: return "புதிய குறிக்கோள்\nஊர்மக்களிடம் பேசுங்கள் / Speak with the villagers"
+		2: return "பணி 001: காவிரியின் மைந்தன்\n[E] காவிரி வாய்க்கால் கரையைப் பாருங்கள் / Inspect Kaveri Canal Bank [B]"
+		3: return "பணி 001: காவிரியின் மைந்தன்\n[E] கல்வெட்டைப் படியுங்கள் / Read Granite Inscription Stele [A]"
+		4: return "பணி 001: காவிரியின் மைந்தன்\nவாள் பயிற்சி (%d/3) / Strike Training Post [J / Click]" % training_hits
+		5: return "பணி 001: காவிரியின் மைந்தன்\n[E] பெரியவர் கந்தனைச் சந்தியுங்கள் / Speak with Elder Kandan"
+		_: return "பணி 001 நிறைவுற்றது! / THE SON OF KAVERI COMPLETE (+100 பொன்)"
 
 func advance_mission(new_stage: int) -> void:
 	if new_stage > mission_stage:
 		mission_stage = new_stage
-		if mission_stage >= 5 and not mission_complete:
+		if mission_stage >= 6 and not mission_complete:
 			mission_complete = true
 			pon_gold += 100
 		mission_updated.emit()
 
 func register_training_hit() -> void:
-	if mission_stage == 3:
+	if mission_stage == 4:
 		training_hits = mini(3, training_hits + 1)
 		mission_updated.emit()
 		if training_hits >= 3:
-			advance_mission(4)
+			advance_mission(5)
 			SubtitleManager.show_line("training_done")
 
 func cycle_subtitle_mode() -> void:
@@ -67,7 +100,7 @@ func save_game(path: String = SAVE_PATH) -> bool:
 	if is_instance_valid(player_node):
 		p_pos = player_node.global_position
 	var data := {
-		"version": 1,
+		"version": 2,
 		"player_pos": [p_pos.x, p_pos.y, p_pos.z],
 		"health": health,
 		"stamina": stamina,
@@ -76,7 +109,9 @@ func save_game(path: String = SAVE_PATH) -> bool:
 		"training_hits": training_hits,
 		"mission_complete": mission_complete,
 		"subtitle_mode": subtitle_mode,
+		"appearance_variant": appearance_variant,
 		"quality": QualityManager.current_preset,
+		"time_preset": QualityManager.current_time_preset,
 	}
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f == null:
@@ -102,7 +137,12 @@ func load_game(path: String = SAVE_PATH) -> bool:
 	training_hits = int(parsed.get("training_hits", 0))
 	mission_complete = bool(parsed.get("mission_complete", false))
 	subtitle_mode = int(parsed.get("subtitle_mode", 0))
-	QualityManager.apply_preset(str(parsed.get("quality", "High")))
+	var av := int(parsed.get("appearance_variant", 0))
+	if av != appearance_variant:
+		appearance_variant = clampi(av, 0, APPEARANCE_MODELS.size() - 1)
+		appearance_changed.emit(appearance_variant)
+	QualityManager.apply_preset(str(parsed.get("quality", "HIGH")))
+	QualityManager.apply_time_preset(str(parsed.get("time_preset", "Late Afternoon")))
 	if parsed.has("player_pos") and is_instance_valid(player_node):
 		var a = parsed["player_pos"]
 		if typeof(a) == TYPE_ARRAY and a.size() == 3:

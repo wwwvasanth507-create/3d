@@ -1,17 +1,21 @@
 extends CharacterBody3D
-## Rajaraja Chola I (Arulmozhi Varman) upgraded third-person controller:
-## smooth damped camera, sprint FOV kick, camera modes, and full smooth-blended combat animation suite.
+## Rajaraja Chola I (Arulmozhi Varman) V2 third-person controller:
+## smooth damped camera, sprint FOV boost, camera modes, 3 swappable historical appearance variants (F2),
+## cinematic lock/unlock API, procedural footstep & sword foley, and full smooth-blended animations.
 
-@export var walk_speed: float = 4.5
-@export var sprint_speed: float = 8.0
+@export var walk_speed: float = 4.4
+@export var sprint_speed: float = 7.9
 @export var jump_velocity: float = 6.8
 @export var mouse_sensitivity: float = 0.0026
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity", 14.0)
+var cinematic_locked: bool = false
+var nearby_interactable: Node = null
+
 var _cam_yaw: float = 0.0
-var _cam_pitch: float = -0.18
+var _cam_pitch: float = -0.16
 var _smooth_yaw: float = 0.0
-var _smooth_pitch: float = -0.18
+var _smooth_pitch: float = -0.16
 var _spring_arm: SpringArm3D = null
 var _camera: Camera3D = null
 var _pivot: Node3D = null
@@ -19,16 +23,17 @@ var _model_root: Node3D = null
 var _anim_player: AnimationPlayer = null
 var _current_anim: String = ""
 var _action_timer: float = 0.0
+var _footstep_timer: float = 0.0
 var _combo_step: int = 0
 var _mouse_captured: bool = false
 var _camera_mode: int = 0 # 0=cinematic mid, 1=close shoulder, 2=wide vista
-var nearby_interactable: Node = null
 
 func _ready() -> void:
 	collision_layer = 2
 	collision_mask = 1
 	floor_snap_length = 0.35
 	GameState.player_node = self
+	GameState.appearance_changed.connect(swap_appearance)
 	_build()
 
 func _build() -> void:
@@ -40,20 +45,7 @@ func _build() -> void:
 	cs.position = Vector3(0.0, 0.89, 0.0)
 	add_child(cs)
 
-	var mp := "res://assets/models/rajaraja_chola.glb"
-	if ResourceLoader.exists(mp):
-		var packed := load(mp) as PackedScene
-		if packed:
-			_model_root = packed.instantiate() as Node3D
-			_model_root.rotation.y = PI # Face forward toward the Gopuram (-Z) on spawn!
-			add_child(_model_root)
-			_anim_player = _find_ap(_model_root)
-			if _anim_player:
-				for n in _anim_player.get_animation_list():
-					var lo := n.to_lower()
-					if lo == "idle" or lo == "walk" or lo == "run" or lo == "block":
-						_anim_player.get_animation(n).loop_mode = Animation.LOOP_LINEAR
-				_play("Idle", 0.0)
+	swap_appearance(GameState.appearance_variant, PI)
 
 	_pivot = Node3D.new()
 	_pivot.name = "CameraPivot"
@@ -61,18 +53,73 @@ func _build() -> void:
 	add_child(_pivot)
 
 	_spring_arm = SpringArm3D.new()
-	_spring_arm.spring_length = 4.1
+	_spring_arm.spring_length = 4.0
 	_spring_arm.margin = 0.25
 	_spring_arm.collision_mask = 1
 	_pivot.add_child(_spring_arm)
 
 	_camera = Camera3D.new()
 	_camera.name = "MainCamera"
-	_camera.fov = 60.0
+	_camera.fov = 56.0
 	_camera.near = 0.08
-	_camera.far = 420.0
+	_camera.far = 450.0
 	_camera.current = true
 	_spring_arm.add_child(_camera)
+
+func swap_appearance(variant_idx: int, forced_yaw: float = NAN) -> void:
+	var keep_yaw := forced_yaw if not is_nan(forced_yaw) else (_model_root.rotation.y if is_instance_valid(_model_root) else PI)
+	if is_instance_valid(_model_root):
+		_model_root.queue_free()
+		_model_root = null
+		_anim_player = null
+		_current_anim = ""
+	var mp: String = GameState.APPEARANCE_MODELS[clampi(variant_idx, 0, GameState.APPEARANCE_MODELS.size() - 1)]
+	if not ResourceLoader.exists(mp):
+		return
+	var packed := load(mp) as PackedScene
+	if packed == null:
+		return
+	_model_root = packed.instantiate() as Node3D
+	_model_root.name = "RajarajaModel"
+	_model_root.rotation.y = keep_yaw
+	add_child(_model_root)
+	_anim_player = _find_ap(_model_root)
+	if _anim_player:
+		for n in _anim_player.get_animation_list():
+			var lo := n.to_lower()
+			if lo == "idle" or lo == "walk" or lo == "run" or lo == "block":
+				_anim_player.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+		_play("Idle", 0.0, true)
+
+func set_cinematic_lock(locked: bool) -> void:
+	cinematic_locked = locked
+	if locked:
+		velocity.x = 0.0
+		velocity.z = 0.0
+		nearby_interactable = null
+		_play("Idle", 0.2)
+	else:
+		activate_camera()
+
+func activate_camera() -> void:
+	if is_instance_valid(_camera):
+		_camera.current = true
+
+func get_camera() -> Camera3D:
+	return _camera
+
+func face_point(world_pos: Vector3) -> void:
+	if not is_instance_valid(_model_root):
+		return
+	var d := world_pos - global_position
+	if Vector2(d.x, d.z).length() > 0.05:
+		_model_root.rotation.y = atan2(d.x, d.z)
+
+func get_model_yaw() -> float:
+	return _model_root.rotation.y if is_instance_valid(_model_root) else PI
+
+func play_gesture(anim_name: String, blend: float = 0.2) -> void:
+	_play(anim_name, blend, true)
 
 func _find_ap(node: Node) -> AnimationPlayer:
 	if node is AnimationPlayer:
@@ -84,7 +131,7 @@ func _find_ap(node: Node) -> AnimationPlayer:
 	return null
 
 func _play(target: String, blend: float = 0.18, force: bool = false) -> void:
-	if not _anim_player:
+	if not is_instance_valid(_anim_player):
 		return
 	for n in _anim_player.get_animation_list():
 		if n.to_lower() == target.to_lower():
@@ -92,7 +139,6 @@ func _play(target: String, blend: float = 0.18, force: bool = false) -> void:
 				_current_anim = n
 				_anim_player.play(n, blend)
 			return
-	# Fallback substring match
 	for n in _anim_player.get_animation_list():
 		if n.to_lower().contains(target.to_lower()):
 			if force or _current_anim != n:
@@ -101,7 +147,7 @@ func _play(target: String, blend: float = 0.18, force: bool = false) -> void:
 			return
 
 func get_animation_names() -> PackedStringArray:
-	return _anim_player.get_animation_list() if _anim_player else PackedStringArray()
+	return _anim_player.get_animation_list() if is_instance_valid(_anim_player) else PackedStringArray()
 
 func capture_mouse(c: bool) -> void:
 	if DisplayServer.get_name() == "headless" or OS.has_feature("android"):
@@ -111,6 +157,15 @@ func capture_mouse(c: bool) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if get_tree().paused:
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.physical_keycode == KEY_L:
+			QualityManager.cycle_time_preset()
+			return
+		elif event.physical_keycode == KEY_F2:
+			GameState.cycle_appearance()
+			return
+	if cinematic_locked:
 		return
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT:
@@ -130,53 +185,67 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.physical_keycode == KEY_C:
 			_camera_mode = (_camera_mode + 1) % 3
-		elif event.physical_keycode == KEY_L:
-			QualityManager.cycle_time_preset()
 		elif event.physical_keycode == KEY_Q:
 			perform_dodge()
 		elif event.physical_keycode == KEY_K:
 			perform_block_or_parry()
 
 func perform_sword_slash() -> void:
-	if _action_timer > 0.0 or GameState.stamina < 8.0:
+	if cinematic_locked or _action_timer > 0.0 or GameState.stamina < 8.0:
 		return
 	_action_timer = 0.46
 	GameState.stamina = maxf(0.0, GameState.stamina - 10.0)
 	_combo_step = (_combo_step + 1) % 2
 	_play("Slash" if _combo_step == 1 else "Slash2", 0.08, true)
+	AmbientAudio.play_sword_slash()
 	for tgt in get_tree().get_nodes_in_group("combat_target"):
-		if tgt is Node3D and global_position.distance_to(tgt.global_position) < 3.6:
+		if tgt is Node3D and global_position.distance_to(tgt.global_position) < 3.8:
 			if tgt.has_method("on_hit"):
 				tgt.on_hit()
 
 func perform_block_or_parry() -> void:
-	if _action_timer > 0.0:
+	if cinematic_locked or _action_timer > 0.0:
 		return
 	_action_timer = 0.40
 	_play("Parry", 0.08, true)
 
 func perform_dodge() -> void:
-	if _action_timer > 0.0 or GameState.stamina < 14.0:
+	if cinematic_locked or _action_timer > 0.0 or GameState.stamina < 14.0:
 		return
 	_action_timer = 0.48
 	GameState.stamina = maxf(0.0, GameState.stamina - 14.0)
-	var fwd := _model_root.global_transform.basis.z if _model_root else -global_transform.basis.z
-	velocity.x += fwd.x * 9.0
-	velocity.z += fwd.z * 9.0
+	var fwd := _model_root.global_transform.basis.z if is_instance_valid(_model_root) else -global_transform.basis.z
+	velocity.x += fwd.x * 8.8
+	velocity.z += fwd.z * 8.8
 	_play("Dodge", 0.08, true)
 
 func _try_interact() -> void:
+	if cinematic_locked:
+		return
 	if is_instance_valid(nearby_interactable) and nearby_interactable.has_method("interact"):
 		_action_timer = 0.45
 		_play("Interact", 0.14, true)
 		nearby_interactable.interact()
 
 func get_prompt_text() -> String:
+	if cinematic_locked:
+		return ""
 	if is_instance_valid(nearby_interactable):
-		return "[E] " + str(nearby_interactable.get_meta("prompt_text", "பேச / Interact"))
+		return "[E] " + str(nearby_interactable.get_meta("prompt_text", "பேச / Speak"))
 	return ""
 
 func _physics_process(delta: float) -> void:
+	if not is_on_floor():
+		velocity.y -= gravity * delta
+	elif velocity.y < 0.0:
+		velocity.y = -0.15
+
+	if cinematic_locked:
+		velocity.x = lerpf(velocity.x, 0.0, 12.0 * delta)
+		velocity.z = lerpf(velocity.z, 0.0, 12.0 * delta)
+		move_and_slide()
+		return
+
 	if GameState.virtual_look_delta.length_squared() > 0.0:
 		_cam_yaw -= GameState.virtual_look_delta.x * 0.0052
 		_cam_pitch = clampf(_cam_pitch - GameState.virtual_look_delta.y * 0.0052, -0.88, 0.42)
@@ -189,22 +258,17 @@ func _physics_process(delta: float) -> void:
 		GameState.virtual_interact = false
 		_try_interact()
 
-	# Smooth camera damping + mode distance + subtle running FOV boost
+	# Smooth camera damping + mode distance
 	_smooth_yaw = lerp_angle(_smooth_yaw, _cam_yaw, clampf(14.0 * delta, 0.0, 1.0))
 	_smooth_pitch = lerpf(_smooth_pitch, _cam_pitch, clampf(14.0 * delta, 0.0, 1.0))
 	if _pivot:
 		_pivot.rotation = Vector3(_smooth_pitch, _smooth_yaw, 0.0)
 	if _spring_arm:
-		var target_len := 4.1 if _camera_mode == 0 else (2.4 if _camera_mode == 1 else 6.4)
+		var target_len := 4.0 if _camera_mode == 0 else (2.35 if _camera_mode == 1 else 6.2)
 		_spring_arm.spring_length = lerpf(_spring_arm.spring_length, target_len, 8.0 * delta)
 
 	if _action_timer > 0.0:
 		_action_timer -= delta
-
-	if not is_on_floor():
-		velocity.y -= gravity * delta
-	elif velocity.y < 0.0:
-		velocity.y = -0.15
 
 	var jump_now := Input.is_action_just_pressed("jump") or GameState.virtual_jump
 	GameState.virtual_jump = false
@@ -232,14 +296,22 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 	if _camera:
-		var target_fov := 66.0 if sprinting else 58.0
+		var target_fov := 64.0 if sprinting else 56.0
 		_camera.fov = lerpf(_camera.fov, target_fov, 6.0 * delta)
 
-	if dir.length() > 0.1 and _model_root:
+	if dir.length() > 0.1 and is_instance_valid(_model_root):
 		_model_root.rotation.y = lerp_angle(_model_root.rotation.y, atan2(dir.x, dir.z), 10.0 * delta)
 
+	var hs := Vector2(velocity.x, velocity.z).length()
+	if is_on_floor() and hs > 0.6:
+		_footstep_timer -= delta
+		if _footstep_timer <= 0.0:
+			_footstep_timer = 0.28 if sprinting else 0.44
+			AmbientAudio.play_footstep()
+	else:
+		_footstep_timer = 0.15
+
 	if _action_timer <= 0.0:
-		var hs := Vector2(velocity.x, velocity.z).length()
 		if not is_on_floor():
 			_play("Jump", 0.12)
 		elif hs > 5.6:
