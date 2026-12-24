@@ -1,0 +1,91 @@
+{
+  "resolution": 1024,
+  "elapsed_seconds": 12.62,
+  "sets": {
+    "granite_chola": {
+      "albedo": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\granite_chola_albedo.png",
+      "normal": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\granite_chola_normal.png",
+      "roughness": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\granite_chola_roughness.png"
+    },
+    "granite_moss": {
+      "albedo": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\granite_moss_albedo.png",
+      "normal": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\granite_moss_normal.png",
+      "roughness": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\granite_moss_roughness.png"
+    },
+    "terracotta_tiles": {
+      "albedo": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\terracotta_tiles_albedo.png",
+      "normal": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\terracotta_tiles_normal.png",
+      "roughness": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\terracotta_tiles_roughness.png"
+    },
+    "lime_plaster": {
+      "albedo": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\lime_plaster_albedo.png",
+      "normal": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\lime_plaster_normal.png",
+      "roughness": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\lime_plaster_roughness.png"
+    },
+    "kalvettu_stele": {
+      "albedo": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\kalvettu_stele_albedo.png",
+      "normal": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\kalvettu_stele_normal.png",
+      "roughness": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\kalvettu_stele_roughness.png"
+    },
+    "teak_wood": {
+      "albedo": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\teak_wood_albedo.png",
+      "normal": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\teak_wood_normal.png",
+      "roughness": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\teak_wood_roughness.png"
+    },
+    "delta_grass": {
+      "albedo": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\delta_grass_albedo.png",
+      "normal": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\delta_grass_normal.png",
+      "roughness": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\delta_grass_roughness.png"
+    },
+    "earth_road": {
+      "albedo": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\earth_road_albedo.png",
+      "normal": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\earth_road_normal.png",
+      "roughness": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\earth_road_roughness.png"
+    },
+    "river_mud": {
+      "albedo": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\river_mud_albedo.png",
+      "normal": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\river_mud_normal.png",
+      "roughness": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\river_mud_roughness.png"
+    },
+    "palm_bark": {
+      "albedo": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\palm_bark_albedo.png",
+      "normal": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\palm_bark_normal.png",
+      "roughness": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\palm_bark_roughness.png"
+    },
+    "royal_silk": {
+      "albedo": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\royal_silk_albedo.png",
+      "normal": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\royal_silk_normal.png",
+      "roughness": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\royal_silk_roughness.png"
+    },
+    "kasavu_veshti": {
+      "albedo": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\kasavu_veshti_albedo.png",
+      "normal": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\kasavu_veshti_normal.png",
+      "roughness": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\kasavu_veshti_roughness.png"
+    },
+    "chola_gold": {
+      "albedo": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\chola_gold_albedo.png",
+      "normal": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\chola_gold_normal.png",
+      "roughness": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\chola_gold_roughness.png"
+    },
+    "clay_pot": {
+      "albedo": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\clay_pot_albedo.png",
+      "normal": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\clay_pot_normal.png",
+      "roughness": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\clay_pot_roughness.png"
+    },
+    "woven_thatch": {
+      "albedo": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\woven_thatch_albedo.png",
+      "normal": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\woven_thatch_normal.png",
+      "roughness": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\woven_thatch_roughness.png"
+    },
+    "human_skin": {
+      "albedo": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\human_skin_albedo.png",
+      "normal": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\human_skin_normal.png",
+      "roughness": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\human_skin_roughness.png"
+    },
+    "rope_straw": {
+      "albedo": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\rope_straw_albedo.png",
+      "normal": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\rope_straw_normal.png",
+      "roughness": "c:\\githubrepos\\3d\\PONNIYIN_PERARASAN\\godot\\assets\\textures\\pbr\\rope_straw_roughness.png"
+    }
+  }
+}

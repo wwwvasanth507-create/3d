@@ -53,6 +53,9 @@ func _build() -> void:
 		QualityManager.cycle_preset()
 		_btn_q.text = "Graphics: " + QualityManager.current_preset
 	)
+	_add_btn(vb, font, "Lighting [L]: Cycle Sun", func():
+		QualityManager.cycle_time_preset()
+	)
 	_add_btn(vb, font, "வெளியேறு / Quit", func(): get_tree().quit())
 
 func _add_btn(parent: Node, font: Font, text_s: String, cb: Callable) -> Button:
