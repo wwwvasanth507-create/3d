@@ -50,3 +50,16 @@
 - **Visual interactive playthrough on Windows GPU:** Headless execution verified; manual/visual inspection of camera framing, car visual height, lighting aesthetics, and rain shader look should be performed by launching `MeridianCoast.exe`.
 - **Physical Android phone test:** APK built and signed, awaiting a USB-connected Android device for installation, touch control verification, FPS profiling, and thermal testing.
 - **Public multiplayer:** Only LAN ENet scaffolding (`LanMultiplayer.gd`) exists; NOT tested across multiple devices yet.
+
+---
+
+## 6. Milestone 0.2.0 — *Raja Raja Cholan I & Real Tamil Nadu OSM* (`test_chola_tn.gd`)
+- **Result:** PASS (`TN_TEST_EXIT=0`)
+- **9 new Blender 5.3.1 Chola assets** imported cleanly into Godot 4.8: `raja_raja_cholan.glb`, `chola_guard.glb`, `brihadeeswarar_temple.glb`, `gangaikonda_temple.glb`, `gopuram_chola.glb`, `gopuram_colorful.glb`, `coconut_palm.glb`, `chola_chariot_chassis.glb`, `chola_chariot_wheel.glb`.
+- **Raja Raja Cholan I animations:** `["Idle", "Jump", "Run", "Walk"]` — **PASS**
+- **Thanjavur real OSM layers:** `OSMRoadNetwork`, `OSMBuildingsWalls`, `OSMBuildingsRoofs`, `OSMWaterTanks`, `TempleCourtyard` — **PASS**
+- **Live real-world GPS readout:** `10.7820 N, 79.1318 E` — **PASS**
+- **Full Tamil Nadu atlas (`tn_atlas.json`):** 38 districts, 7 highways, 4 rivers, 11 temples — **PASS**
+- **Royal Chola Chariot drive test (60 ticks):** `moved 2.49 m`, `18.5 km/h` — **PASS**
+- **6-Zone Fast Travel:** `thanjavur`, `gangaikonda_cholapuram`, `madurai`, `kanchipuram`, `chennai_mylapore`, `mamallapuram` — **ALL 6 BUILT CLEANLY**
+- **Data source licensing & limits:** See [TAMIL_NADU_DATA_SOURCES.md](TAMIL_NADU_DATA_SOURCES.md).

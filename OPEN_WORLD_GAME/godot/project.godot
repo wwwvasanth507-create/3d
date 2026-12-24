@@ -10,8 +10,8 @@ config_version=5
 
 [application]
 
-config/name="Meridian Coast"
-config/description="Original open-world 3D prototype built with Blender and Godot 4."
+config/name="Raja Raja Cholan — Tamil Nadu"
+config/description="Original open-world Tamil Nadu 3D game featuring real OpenStreetMap roads, houses, temples, and Emperor Raja Raja Cholan I."
 run/main_scene="res://scenes/MainWorld.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 config/icon="res://icon.svg"

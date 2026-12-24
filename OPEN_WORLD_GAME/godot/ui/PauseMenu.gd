@@ -40,12 +40,13 @@ func _build_menu() -> void:
 	_panel.add_child(vb)
 
 	var title := Label.new()
-	title.text = "MERIDIAN COAST — PAUSED"
+	title.text = "RAJA RAJA CHOLAN — TAMIL NADU"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 18)
+	title.add_theme_font_size_override("font_size", 17)
 	vb.add_child(title)
 
 	_add_btn(vb, "Resume", func(): toggle_pause(false))
+	_add_btn(vb, "Tamil Nadu World Map (M)", func(): toggle_pause(false); GameState.toggle_map())
 	_add_btn(vb, "Save Game (F5)", func(): GameState.save_game())
 	_add_btn(vb, "Load Game (F9)", func(): GameState.load_game(); toggle_pause(false))
 

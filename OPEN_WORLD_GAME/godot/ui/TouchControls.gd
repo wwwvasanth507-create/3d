@@ -32,8 +32,9 @@ func _build_controls() -> void:
 	_joy_base.add_child(_joy_knob)
 
 	_make_btn("JUMP / BRAKE", Vector2(-155, -110), Vector2(130, 56), func(): GameState.virtual_jump_pressed = true)
-	_make_btn("ENTER / USE", Vector2(-155, -180), Vector2(130, 56), func(): GameState.virtual_interact_pressed = true)
+	_make_btn("RIDE / SPEAK", Vector2(-155, -180), Vector2(130, 56), func(): GameState.virtual_interact_pressed = true)
 	_make_btn("SPRINT", Vector2(-295, -110), Vector2(120, 56), func(): GameState.virtual_sprint = not GameState.virtual_sprint)
+	_make_btn("TN MAP", Vector2(-295, -180), Vector2(120, 56), func(): GameState.toggle_map())
 
 func _make_btn(label_text: String, offset: Vector2, sz: Vector2, on_press: Callable) -> void:
 	var b := Button.new()

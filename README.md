@@ -1,10 +1,18 @@
-# Meridian Coast — Autonomous AAA Open-World Game Project
+# Raja Raja Cholan — Real Tamil Nadu Open-World 3D Game (Milestone 0.2.0)
 
-Original open-world 3D action/driving prototype built with **100% free and open-source tools** (Blender + Godot 4 + GDScript + Python). Zero commercial assets, zero paid plugins, zero paid APIs.
+Original open-world 3D game featuring **Emperor Raja Raja Cholan I (ராஜராஜ சோழன்)**, built with **100% free and open-source tools** (Blender 5.3.1 + Godot 4.8 + GDScript + Python) and **real OpenStreetMap (ODbL) Tamil Nadu map data** (38 districts, 7 National Highway corridors, 4 major rivers, and 6 real-OSM playable 3D temple/city zones).
 
-> **Working Title:** *Meridian Coast* (original IP — coastal city, hillside village, pine forest, mountain pass, lakeshore highway)
-> **Targets:** Windows PC (primary) & Android smartphones (secondary)
-> **Budget:** ₹0
+> **Zero-Cost & Legal Data Policy:** ₹0 budget. Google Maps is **not** scraped (prohibited by Google Maps Terms & paid APIs). Real roads, building/house footprints, water tanks, and English/Tamil place names are fetched legally from **OpenStreetMap contributors (ODbL)** via Overpass API. See [TAMIL_NADU_DATA_SOURCES.md](OPEN_WORLD_GAME/documentation/TAMIL_NADU_DATA_SOURCES.md).
+
+## Playable Real-OSM Tamil Nadu Zones (Fast Travel with `M`)
+1. **Thanjavur — Brihadeeswarar Temple** (88 real roads, 515 real buildings/houses, 7 water bodies)
+2. **Gangaikonda Cholapuram** (Chola imperial capital)
+3. **Madurai — Meenakshi Amman Temple** (105 real roads, 93 real buildings/houses)
+4. **Kanchipuram — Ekambareswarar Core** (45 real roads, 580 real buildings/houses)
+5. **Chennai — Mylapore Kapaleeshwarar** (93 real roads, 297 real buildings/houses)
+6. **Mamallapuram — Shore Temple Coast** (34 real roads, Bay of Bengal shoreline)
+
+*(Original Milestone 0.1.0 `MeridianCoast.exe` & `.apk` builds are preserved alongside `RajaRajaCholanTN.exe` & `.apk`.)*
 
 ## Directory Structure
 

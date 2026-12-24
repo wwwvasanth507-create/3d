@@ -2,6 +2,7 @@ extends CharacterBody3D
 ## Sidewalk-patrolling NPC citizen with animation and greeting dialogue.
 
 @export var npc_name: String = "Alex"
+@export var model_asset: String = "res://assets/models/chola_guard.glb"
 @export var walk_speed: float = 1.65
 @export var patrol_points: Array[Vector3] = []
 @export var lines: Array[String] = [
@@ -33,7 +34,9 @@ func _setup_visuals() -> void:
 	cs.position = Vector3(0, 0.87, 0)
 	add_child(cs)
 
-	var model_path := "res://assets/models/npc_character.glb"
+	var model_path := model_asset
+	if not ResourceLoader.exists(model_path):
+		model_path = "res://assets/models/npc_character.glb"
 	if ResourceLoader.exists(model_path):
 		var packed := load(model_path) as PackedScene
 		if packed:

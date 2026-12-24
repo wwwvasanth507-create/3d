@@ -1,0 +1,167 @@
+{
+  "assets": {
+    "raja_raja_cholan": {
+      "vertices": 1634,
+      "triangles": 3084,
+      "bbox_size": [
+        0.883,
+        0.941,
+        2.14
+      ],
+      "bbox_min": [
+        -0.466,
+        -0.705,
+        0.0
+      ],
+      "file": "raja_raja_cholan.glb",
+      "path": "c:\\githubrepos\\3d\\OPEN_WORLD_GAME\\godot\\assets\\models\\raja_raja_cholan.glb",
+      "bytes": 280112,
+      "valid": true
+    },
+    "chola_guard": {
+      "vertices": 440,
+      "triangles": 812,
+      "bbox_size": [
+        0.85,
+        0.731,
+        2.371
+      ],
+      "bbox_min": [
+        -0.467,
+        -0.464,
+        0.055
+      ],
+      "file": "chola_guard.glb",
+      "path": "c:\\githubrepos\\3d\\OPEN_WORLD_GAME\\godot\\assets\\models\\chola_guard.glb",
+      "bytes": 115368,
+      "valid": true
+    },
+    "brihadeeswarar_temple": {
+      "vertices": 2670,
+      "triangles": 4424,
+      "bbox_size": [
+        34.0,
+        70.3,
+        46.35
+      ],
+      "bbox_min": [
+        -17.0,
+        -22.0,
+        0.0
+      ],
+      "file": "brihadeeswarar_temple.glb",
+      "path": "c:\\githubrepos\\3d\\OPEN_WORLD_GAME\\godot\\assets\\models\\brihadeeswarar_temple.glb",
+      "bytes": 273064,
+      "valid": true
+    },
+    "gangaikonda_temple": {
+      "vertices": 2670,
+      "triangles": 4424,
+      "bbox_size": [
+        30.6,
+        63.27,
+        41.715
+      ],
+      "bbox_min": [
+        -15.3,
+        -19.2,
+        0.12
+      ],
+      "file": "gangaikonda_temple.glb",
+      "path": "c:\\githubrepos\\3d\\OPEN_WORLD_GAME\\godot\\assets\\models\\gangaikonda_temple.glb",
+      "bytes": 273164,
+      "valid": true
+    },
+    "gopuram_chola": {
+      "vertices": 512,
+      "triangles": 924,
+      "bbox_size": [
+        19.6,
+        10.2,
+        29.525
+      ],
+      "bbox_min": [
+        -9.8,
+        -5.1,
+        0.0
+      ],
+      "file": "gopuram_chola.glb",
+      "path": "c:\\githubrepos\\3d\\OPEN_WORLD_GAME\\godot\\assets\\models\\gopuram_chola.glb",
+      "bytes": 54624,
+      "valid": true
+    },
+    "gopuram_colorful": {
+      "vertices": 512,
+      "triangles": 924,
+      "bbox_size": [
+        19.6,
+        10.2,
+        29.525
+      ],
+      "bbox_min": [
+        -9.8,
+        -5.1,
+        0.0
+      ],
+      "file": "gopuram_colorful.glb",
+      "path": "c:\\githubrepos\\3d\\OPEN_WORLD_GAME\\godot\\assets\\models\\gopuram_colorful.glb",
+      "bytes": 56520,
+      "valid": true
+    },
+    "coconut_palm": {
+      "vertices": 510,
+      "triangles": 944,
+      "bbox_size": [
+        7.296,
+        7.296,
+        9.775
+      ],
+      "bbox_min": [
+        -3.088,
+        -3.648,
+        -0.06
+      ],
+      "file": "coconut_palm.glb",
+      "path": "c:\\githubrepos\\3d\\OPEN_WORLD_GAME\\godot\\assets\\models\\coconut_palm.glb",
+      "bytes": 49152,
+      "valid": true
+    },
+    "chola_chariot_chassis": {
+      "vertices": 492,
+      "triangles": 908,
+      "bbox_size": [
+        2.5,
+        5.065,
+        3.475
+      ],
+      "bbox_min": [
+        -1.25,
+        -2.19,
+        0.4
+      ],
+      "file": "chola_chariot_chassis.glb",
+      "path": "c:\\githubrepos\\3d\\OPEN_WORLD_GAME\\godot\\assets\\models\\chola_chariot_chassis.glb",
+      "bytes": 46856,
+      "valid": true
+    },
+    "chola_chariot_wheel": {
+      "vertices": 132,
+      "triangles": 224,
+      "bbox_size": [
+        0.24,
+        0.84,
+        0.831
+      ],
+      "bbox_min": [
+        -0.12,
+        -0.42,
+        -0.416
+      ],
+      "file": "chola_chariot_wheel.glb",
+      "path": "c:\\githubrepos\\3d\\OPEN_WORLD_GAME\\godot\\assets\\models\\chola_chariot_wheel.glb",
+      "bytes": 14500,
+      "valid": true
+    }
+  },
+  "all_valid": true
+}

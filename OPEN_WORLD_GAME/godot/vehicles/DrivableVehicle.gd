@@ -35,8 +35,10 @@ func _build_vehicle() -> void:
 	col.position = Vector3(0.0, 0.72, 0.0)
 	add_child(col)
 
-	# Visual chassis exported from Blender (front faces +Z in Godot)
-	var chassis_path := "res://assets/models/car_chassis.glb"
+	# Visual chassis exported from Blender (Royal Chola Chariot Ratham!)
+	var chassis_path := "res://assets/models/chola_chariot_chassis.glb"
+	if not ResourceLoader.exists(chassis_path):
+		chassis_path = "res://assets/models/car_chassis.glb"
 	if ResourceLoader.exists(chassis_path):
 		var packed := load(chassis_path) as PackedScene
 		if packed:
@@ -44,17 +46,19 @@ func _build_vehicle() -> void:
 			mesh_root.name = "ChassisMesh"
 			add_child(mesh_root)
 
-	# 4 VehicleWheel3D nodes using Blender wheel mesh
+	# 4 VehicleWheel3D nodes using Blender spoked chariot wheels
 	var wheel_packed: PackedScene = null
-	var wheel_path := "res://assets/models/car_wheel.glb"
+	var wheel_path := "res://assets/models/chola_chariot_wheel.glb"
+	if not ResourceLoader.exists(wheel_path):
+		wheel_path = "res://assets/models/car_wheel.glb"
 	if ResourceLoader.exists(wheel_path):
 		wheel_packed = load(wheel_path) as PackedScene
 
 	var specs := [
-		["WheelFL", Vector3(-0.88, 0.46, 1.34), true, false],
-		["WheelFR", Vector3(0.88, 0.46, 1.34), true, false],
-		["WheelRL", Vector3(-0.90, 0.46, -1.32), false, true],
-		["WheelRR", Vector3(0.90, 0.46, -1.32), false, true],
+		["WheelFL", Vector3(-1.02, 0.50, 1.38), true, false],
+		["WheelFR", Vector3(1.02, 0.50, 1.38), true, false],
+		["WheelRL", Vector3(-1.04, 0.50, -1.36), false, true],
+		["WheelRR", Vector3(1.04, 0.50, -1.36), false, true],
 	]
 	for s in specs:
 		var w := VehicleWheel3D.new()
@@ -62,7 +66,7 @@ func _build_vehicle() -> void:
 		w.position = s[1]
 		w.use_as_steering = s[2]
 		w.use_as_traction = s[3]
-		w.wheel_radius = 0.34
+		w.wheel_radius = 0.42
 		w.wheel_rest_length = 0.18
 		w.wheel_friction_slip = 3.4
 		w.suspension_travel = 0.24
@@ -127,7 +131,7 @@ func enter_vehicle(player: CharacterBody3D) -> void:
 		pcs.disabled = true
 	if _chase_camera:
 		_chase_camera.current = true
-	GameState.notify("Driving Meridian GT Coupe — [E] to exit")
+	GameState.notify("Commanding the Royal Chola Chariot — [E] to dismount")
 
 func exit_vehicle() -> void:
 	if not has_driver or not is_instance_valid(driver_node):
@@ -203,9 +207,10 @@ func _physics_process(delta: float) -> void:
 		engine_force = 0.0
 		brake = 6.0
 
-	# Keep driver synced for save/load & HUD
+	# Keep driver synced for save/load, GPS & HUD
 	if is_instance_valid(driver_node):
-		driver_node.global_position = global_position + Vector3(0.0, 0.6, 0.0)
+		driver_node.global_position = global_position + Vector3(0.0, 0.8, 0.0)
+		GameState.update_gps_from_pos(global_position)
 
 	# Audio synthesizer RPM
 	AudioSynth.set_engine_state(true, get_speed_kmh())

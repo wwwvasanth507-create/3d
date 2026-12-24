@@ -4,6 +4,8 @@ signal toast_requested(message: String)
 signal state_loaded(data: Dictionary)
 signal weather_changed(weather_name: String)
 signal time_changed(hour: float)
+signal zone_travel_requested(zone_id: String)
+signal map_toggle_requested()
 
 const SAVE_PATH := "user://save_slot_1.json"
 
@@ -11,16 +13,26 @@ var player_node: Node3D = null
 var vehicle_node: Node3D = null
 var day_night_node: Node = null
 var weather_node: Node = null
+var world_builder_node: Node = null
 
+var player_title: String = "Emperor Raja Raja Cholan I (ராஜராஜ சோழன்)"
 var health: float = 100.0
 var max_health: float = 100.0
 var stamina: float = 100.0
 var max_stamina: float = 100.0
-var cash: int = 250
-var active_district: String = "Harborview Core"
+var cash: int = 5000 # Royal treasury gold coins (Pon / Kazhanju)
+var active_district: String = "Thanjavur — Brihadeeswarar Temple"
+var active_district_ta: String = "தஞ்சாவூர் — பெருவுடையார் கோவில்"
+var active_street: String = "Big Temple Road"
+var current_zone_id: String = "thanjavur"
+var origin_lat: float = 10.7828
+var origin_lon: float = 79.1318
+var live_lat: float = 10.7828
+var live_lon: float = 79.1318
+
 var in_vehicle: bool = false
 var current_weather: String = "Clear"
-var time_of_day: float = 10.5
+var time_of_day: float = 10.0
 var touch_mode_override: bool = false
 
 var virtual_move_vec: Vector2 = Vector2.ZERO
@@ -29,8 +41,34 @@ var virtual_sprint: bool = false
 var virtual_jump_pressed: bool = false
 var virtual_interact_pressed: bool = false
 
+var _tamil_font: SystemFont = null
+
+func get_tamil_font() -> Font:
+	if _tamil_font == null:
+		_tamil_font = SystemFont.new()
+		_tamil_font.font_names = PackedStringArray([
+			"Nirmala UI",
+			"Noto Sans Tamil",
+			"Latha",
+			"Roboto",
+			"Sans-Serif",
+		])
+	return _tamil_font
+
 func notify(msg: String) -> void:
 	toast_requested.emit(msg)
+
+func request_travel(zone_id: String) -> void:
+	zone_travel_requested.emit(zone_id)
+
+func toggle_map() -> void:
+	map_toggle_requested.emit()
+
+func update_gps_from_pos(pos: Vector3) -> void:
+	var m_per_deg_lat := 111132.92 - 559.82 * cos(2.0 * deg_to_rad(origin_lat))
+	var m_per_deg_lon := 111412.84 * cos(deg_to_rad(origin_lat))
+	live_lat = origin_lat - (pos.z / m_per_deg_lat)
+	live_lon = origin_lon + (pos.x / maxf(1.0, m_per_deg_lon))
 
 func serialize_state() -> Dictionary:
 	var p_pos := Vector3.ZERO
@@ -44,7 +82,8 @@ func serialize_state() -> Dictionary:
 		v_pos = vehicle_node.global_position
 		v_yaw = vehicle_node.rotation.y
 	return {
-		"version": 1,
+		"version": 2,
+		"zone_id": current_zone_id,
 		"player_pos": [p_pos.x, p_pos.y, p_pos.z],
 		"player_yaw": p_yaw,
 		"vehicle_pos": [v_pos.x, v_pos.y, v_pos.z],
@@ -65,12 +104,12 @@ func save_game(path: String = SAVE_PATH) -> bool:
 		return false
 	f.store_string(JSON.stringify(data, "\t"))
 	f.close()
-	notify("Game saved")
+	notify("Royal chronicle saved")
 	return true
 
 func load_game(path: String = SAVE_PATH) -> bool:
 	if not FileAccess.file_exists(path):
-		notify("No save file found")
+		notify("No saved chronicle found")
 		return false
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
@@ -83,10 +122,14 @@ func load_game(path: String = SAVE_PATH) -> bool:
 		return false
 	apply_state(parsed)
 	state_loaded.emit(parsed)
-	notify("Game loaded")
+	notify("Royal chronicle loaded")
 	return true
 
 func apply_state(data: Dictionary) -> void:
+	if data.has("zone_id"):
+		var zid := str(data["zone_id"])
+		if zid != current_zone_id and zid != "":
+			zone_travel_requested.emit(zid)
 	if data.has("health"):
 		health = clampf(float(data["health"]), 0.0, max_health)
 	if data.has("stamina"):

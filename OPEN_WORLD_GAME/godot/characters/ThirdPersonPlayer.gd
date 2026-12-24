@@ -40,7 +40,9 @@ func _build_visual_and_camera() -> void:
 		cs.position = Vector3(0, 0.88, 0)
 		add_child(cs)
 
-	var model_path := "res://assets/models/player_character.glb"
+	var model_path := "res://assets/models/raja_raja_cholan.glb"
+	if not ResourceLoader.exists(model_path):
+		model_path = "res://assets/models/player_character.glb"
 	if ResourceLoader.exists(model_path):
 		var packed := load(model_path) as PackedScene
 		if packed:
@@ -148,12 +150,12 @@ func _try_interact() -> void:
 
 func get_prompt_text() -> String:
 	if is_driving:
-		return "[E] Exit Vehicle   [Space] Handbrake   [C] Camera"
+		return "[E] Dismount Chariot   [Space] Brake   [C] Camera   [M] Tamil Nadu Map"
 	if is_instance_valid(nearby_vehicle):
-		return "[E] Drive Meridian GT Coupe"
+		return "[E] Ride Royal Chola Chariot (ரதம்)"
 	if is_instance_valid(nearby_npc):
-		return "[E] Talk to " + str(nearby_npc.npc_name)
-	return ""
+		return "[E] Speak with " + str(nearby_npc.npc_name)
+	return "[M] Full Tamil Nadu Map (38 Districts)"
 
 func _physics_process(delta: float) -> void:
 	if is_driving:
@@ -228,16 +230,12 @@ func _physics_process(delta: float) -> void:
 	else:
 		_play_anim("Idle")
 
-	# District detection for HUD
-	var p := global_position
-	if p.z > 42.0:
-		GameState.active_district = "Mirror Lake Shore"
-	elif p.x < -34.0:
-		GameState.active_district = "Cedar Ridge"
-	elif absf(p.x) > 58.0 or absf(p.z) > 58.0:
-		GameState.active_district = "Whispering Pines"
-	else:
-		GameState.active_district = "Harborview Core"
+	# Update real-world GPS coordinates & active street readout
+	GameState.update_gps_from_pos(global_position)
+	if is_instance_valid(GameState.world_builder_node) and GameState.world_builder_node.has_method("find_nearest_road_name"):
+		var sname: String = GameState.world_builder_node.find_nearest_road_name(global_position)
+		if sname != "":
+			GameState.active_street = sname
 
 	# Check proximity to vehicle & NPCs
 	_update_interactables()

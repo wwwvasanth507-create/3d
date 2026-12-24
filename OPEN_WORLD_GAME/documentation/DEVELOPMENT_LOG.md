@@ -21,3 +21,19 @@
   - Exported Windows release `MeridianCoast.exe` (`101.44 MB`).
   - Exported, aligned, and signed Android debug APK `MeridianCoast.apk` (`27.98 MB`).
 - *Next:* Visual interactive playthrough on Windows GPU, connect physical Android device for APK testing, then proceed to Phase 5 (multi-km heightmap terrain + `WorldStreamer` chunking, interiors, traffic AI).
+
+## 2026-12-24 — Milestone 0.2.0 (*Raja Raja Cholan I — Real Tamil Nadu OpenStreetMap Edition*)
+- **Zero-cost legal data pivot:** Documented why Google Maps was NOT scraped (ToS + paid API restrictions) and integrated **live OpenStreetMap Overpass API (ODbL)** data fetcher (`tools/fetch_tn_osm.py`) + statewide 38-district atlas (`tools/build_tn_atlas.py`).
+- **Real Tamil Nadu map data fetched & cached:**
+  - `thanjavur` (Brihadeeswarar Temple): 88 roads, 515 buildings/houses, 7 water bodies, 17 POIs
+  - `gangaikonda_cholapuram`: 21 roads, 6 buildings, 1 water tank, 3 POIs
+  - `madurai` (Meenakshi Amman Temple): 105 roads, 93 buildings/houses, 1 tank, 23 POIs
+  - `kanchipuram` (Ekambareswarar Core): 45 roads, 580 buildings/houses, 4 water tanks, 17 POIs
+  - `chennai_mylapore` (Kapaleeshwarar): 93 roads, 297 buildings/houses, 4 water bodies, 11 POIs
+  - `mamallapuram` (Shore Temple): 34 roads, 11 buildings, 1 water body, 31 POIs
+  - Full state atlas (`tn_atlas.json`): 38 districts, 7 National Highway corridors, 4 major rivers, 11 historic temples.
+- **New Blender 5.3.1 Chola & Tamil Nadu assets** (`blender/scripts/generate_chola_assets.py`): `raja_raja_cholan.glb`, `chola_guard.glb`, `brihadeeswarar_temple.glb`, `gangaikonda_temple.glb`, `gopuram_chola.glb`, `gopuram_colorful.glb`, `coconut_palm.glb`, `chola_chariot_chassis.glb`, `chola_chariot_wheel.glb`.
+- **Godot 4.8 systems:** Built `TNZoneBuilder.gd` (batched OSM roads/buildings/water + 3D Tamil+English place labels + monuments), `TamilNaduMap.gd` (interactive 38-district map & fast travel on `M`), live GPS HUD (`Nirmala UI` / `Noto Sans Tamil`), Royal Chola Chariot driving, and Chola Guard NPCs.
+- **Added `include_filter="*.json"`** in `export_presets.cfg` so all map data packs into standalone `.exe`/`.apk`.
+- **Automated test (`tests/test_chola_tn.gd`):** `TN_TEST_EXIT=0` — all animations, real OSM nodes, live GPS, 38-district atlas, Chola Chariot driving (`2.49 m` in 60 ticks, `18.5 km/h`), and all 6 fast-travel zones verified.
+- **Previous v0.1.0 builds preserved** (`MeridianCoast.exe` & `MeridianCoast.apk`); new builds exported as `RajaRajaCholanTN.exe` & `RajaRajaCholanTN.apk`.
