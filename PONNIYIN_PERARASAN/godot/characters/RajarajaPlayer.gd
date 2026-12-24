@@ -97,12 +97,38 @@ func swap_appearance(variant_idx: int, forced_yaw: float = NAN) -> void:
 	_anim_player = _find_node(_model_root, "AnimationPlayer") as AnimationPlayer
 	_skel = _find_node(_model_root, "Skeleton3D") as Skeleton3D
 	_jaw_idx = _skel.find_bone("Jaw") if _skel else -1
+	_enhance_character_materials(_model_root)
 	if _anim_player:
 		for n in _anim_player.get_animation_list():
 			var lo := n.to_lower()
 			if lo == "idle" or lo == "walk" or lo == "run" or lo == "block" or lo == "speak" or lo == "listen":
 				_anim_player.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 		_play("Idle", 0.0, true)
+
+func _enhance_character_materials(node: Node) -> void:
+	var mi := node as MeshInstance3D
+	if mi and mi.mesh:
+		for si in range(mi.mesh.get_surface_count()):
+			var mat: Material = mi.mesh.surface_get_material(si)
+			if mat is StandardMaterial3D:
+				var smat := mat as StandardMaterial3D
+				var mn: String = smat.resource_name.to_lower()
+				if mn.contains("skinv5"):
+					smat.subsurf_scatter_enabled = true
+					smat.subsurf_scatter_strength = 0.36
+					smat.subsurf_scatter_skin_mode = true
+					smat.roughness = 0.68
+					smat.metallic_specular = 0.32
+				elif mn.contains("eye") or mi.name.to_lower().contains("high-poly"):
+					smat.clearcoat_enabled = true
+					smat.clearcoat = 0.90
+					smat.clearcoat_roughness = 0.04
+				elif mn.contains("silkv5") or mn.contains("veshtiv5"):
+					smat.rim_enabled = true
+					smat.rim = 0.28
+					smat.rim_tint = 0.65
+	for c in node.get_children():
+		_enhance_character_materials(c)
 
 func _find_node(node: Node, type_name: String) -> Node:
 	if node.get_class() == type_name:
@@ -355,9 +381,21 @@ func _physics_process(delta: float) -> void:
 		_camera.fov = lerpf(_camera.fov, target_fov, 6.0 * delta)
 
 	if dir.length() > 0.1 and is_instance_valid(_model_root):
-		_model_root.rotation.y = lerp_angle(_model_root.rotation.y, atan2(dir.x, dir.z), 10.0 * delta)
+		var tgt_yaw := atan2(dir.x, dir.z)
+		var yaw_diff := angle_difference(_model_root.rotation.y, tgt_yaw)
+		_model_root.rotation.y = lerp_angle(_model_root.rotation.y, tgt_yaw, 10.0 * delta)
+		_model_root.rotation.z = lerpf(_model_root.rotation.z, clampf(yaw_diff * 0.12, -0.10, 0.10), 8.0 * delta)
+	elif is_instance_valid(_model_root):
+		_model_root.rotation.z = lerpf(_model_root.rotation.z, 0.0, 8.0 * delta)
 
 	var hs := Vector2(velocity.x, velocity.z).length()
+	if is_instance_valid(_anim_player):
+		if _current_anim.to_lower() == "run" and hs > 0.5:
+			_anim_player.speed_scale = clampf(hs / maxf(sprint_speed * 0.90, 1.0), 0.78, 1.32)
+		elif _current_anim.to_lower() == "walk" and hs > 0.2:
+			_anim_player.speed_scale = clampf(hs / maxf(walk_speed * 0.92, 1.0), 0.75, 1.28)
+		else:
+			_anim_player.speed_scale = 1.0
 	var is_stride := _action_timer <= 0.0 and is_on_floor() and hs > 0.45
 	if is_stride and is_instance_valid(_anim_player) and _anim_player.current_animation_length > 0.1 and (_current_anim.to_lower() == "walk" or _current_anim.to_lower() == "run"):
 		var phase := fposmod(_anim_player.current_animation_position / _anim_player.current_animation_length, 1.0)

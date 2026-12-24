@@ -329,7 +329,17 @@ func _build_sculpted_terrain_and_canal() -> void:
 	canal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(canal)
 
-func _place_glb(path: String, pos: Vector3, yaw_deg: float = 0.0, sc: float = 1.0, col_size: Vector3 = Vector3.ZERO, vis_end: float = 380.0, add_wind: bool = false) -> Node3D:
+func _attach_trimesh_collision(node: Node) -> void:
+	if node is MeshInstance3D and node.mesh:
+		# Per-mesh exact static triangle collision prevents walking through temple/gopuram/houses or sinking into plinths/stairs!
+		node.create_trimesh_collision()
+		for ch in node.get_children():
+			if ch is StaticBody3D:
+				ch.collision_layer = 1
+	for c in node.get_children():
+		_attach_trimesh_collision(c)
+
+func _place_glb(path: String, pos: Vector3, yaw_deg: float = 0.0, sc: float = 1.0, col_mode: Variant = Vector3.ZERO, vis_end: float = 380.0, add_wind: bool = false) -> Node3D:
 	var use_lod1: bool = (QualityManager.current_preset == "LOW" or OS.has_feature("android"))
 	var lod_p := path.replace(".glb", "_lod1.glb")
 	var chosen := lod_p if (use_lod1 and path.ends_with(".glb") and ResourceLoader.exists(lod_p)) else path
@@ -346,7 +356,10 @@ func _place_glb(path: String, pos: Vector3, yaw_deg: float = 0.0, sc: float = 1.
 	if add_wind:
 		_apply_wind_to_leaves(inst)
 	add_child(inst)
-	if col_size != Vector3.ZERO:
+	if typeof(col_mode) == TYPE_STRING and col_mode == "trimesh":
+		_attach_trimesh_collision(inst)
+	elif typeof(col_mode) == TYPE_VECTOR3 and col_mode != Vector3.ZERO:
+		var col_size := col_mode as Vector3
 		var sb := StaticBody3D.new()
 		sb.collision_layer = 1
 		sb.position = pos + Vector3(0.0, col_size.y * 0.5 * sc, 0.0)
@@ -395,18 +408,28 @@ func _place_architecture_and_sacred_precinct() -> void:
 	for h in houses:
 		var pos: Vector3 = h[1]
 		pos.y = _terrain_height(pos.x, pos.z)
-		_place_glb(str(h[0]), pos, float(h[2]), float(h[3]), h[4] as Vector3)
+		# Exact trimesh collision ensures veranda steps work cleanly without invisible wall overhang!
+		_place_glb(str(h[0]), pos, float(h[2]), float(h[3]), "trimesh")
 
 	# Compound prakara walls flanking the modest Rajarajan Tiruvasal entrance gateway (clear of river bank!)
 	for wx: float in [-12.2, -18.6, 12.2, 18.6, 25.0]:
-		_place_glb("res://assets/models/stone_wall.glb", Vector3(wx, 0.0, -46.0), 0.0, 1.0, Vector3(6.4, 2.3, 0.8))
+		_place_glb("res://assets/models/stone_wall.glb", Vector3(wx, 0.0, -46.0), 0.0, 1.0, "trimesh")
 
-	# Granite Padithurai bathing ghat descending smoothly into Kaveri canal
-	_place_glb("res://assets/models/ghat_steps.glb", Vector3(_canal_center_x(2.0) + 12.6, -0.06, 2.0), -90.0, 1.25)
+	# Granite Padithurai bathing ghat descending smoothly into Kaveri canal (exact walkable steps!)
+	_place_glb("res://assets/models/ghat_steps.glb", Vector3(_canal_center_x(2.0) + 12.6, -0.06, 2.0), -90.0, 1.25, "trimesh")
 
-	# V3 Upgraded Sacred Precinct: modest 3-tier Rajarajan Tiruvasal + 9.5 m prakara courtyard + soaring 13-tier Sri Vimana
-	_place_glb("res://assets/models/gopuram_rajarajan.glb", Vector3(0.0, 0.0, -46.0), 0.0, 0.85)
-	_place_glb("res://assets/models/brihadeeswarar_temple.glb", Vector3(0.0, 0.0, -110.0), 180.0, 1.05, Vector3(28.0, 32.0, 48.0), 420.0)
+	# Exact trimesh collision for Gopuram piers, Prakara colonnades, stairs, plinths, and Nandi Mandapam!
+	_place_glb("res://assets/models/gopuram_rajarajan.glb", Vector3(0.0, 0.0, -46.0), 0.0, 0.85, "trimesh")
+	_place_glb("res://assets/models/brihadeeswarar_temple.glb", Vector3(0.0, 0.0, -110.0), 180.0, 1.05, "trimesh", 420.0)
+
+	# Warm sanctuary vestibule amber lamp light inside Mahamandapa doorway
+	var sl := OmniLight3D.new()
+	sl.position = Vector3(0.0, 6.2, -84.0)
+	sl.light_color = Color(1.0, 0.68, 0.28)
+	sl.light_energy = 4.2
+	sl.omni_range = 14.0
+	add_child(sl)
+	_lamp_lights.append(sl)
 
 func _place_market_and_street_props() -> void:
 	_place_glb("res://assets/models/market_stall.glb", Vector3(8.6, _terrain_height(8.6, -1.5), -1.5), -92.0, 1.0, Vector3(3.6, 2.6, 1.4))
@@ -471,7 +494,7 @@ func _attach_interact(target: Node3D, prompt: String, callback: Callable) -> voi
 	trig.on_interact_cb = callback
 	target.add_child(trig)
 
-func _make_interact_trigger(node_name: String, pos: Vector3, prompt: String, callback: Callable, model_path: String = "", yaw_deg: float = 0.0) -> Node3D:
+func _make_interact_trigger(node_name: String, pos: Vector3, prompt: String, callback: Callable, model_path: String = "", yaw_deg: float = 0.0, col_box: Vector3 = Vector3.ZERO) -> Node3D:
 	var n := Node3D.new()
 	n.name = node_name
 	n.position = pos
@@ -483,6 +506,17 @@ func _make_interact_trigger(node_name: String, pos: Vector3, prompt: String, cal
 		var m := (load(model_path) as PackedScene).instantiate() as Node3D
 		m.rotation_degrees = Vector3(0.0, yaw_deg, 0.0)
 		n.add_child(m)
+	if col_box != Vector3.ZERO:
+		var sb := StaticBody3D.new()
+		sb.collision_layer = 1
+		sb.position = Vector3(0.0, col_box.y * 0.5, 0.0)
+		sb.rotation_degrees = Vector3(0.0, yaw_deg, 0.0)
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = col_box
+		cs.shape = bs
+		sb.add_child(cs)
+		n.add_child(sb)
 	add_child(n)
 	return n
 
@@ -502,9 +536,15 @@ func _place_interactables_and_living_npcs() -> void:
 	var farmer_pts: Array[Vector3] = [Vector3(5.6, 0.02, 10.6), Vector3(5.2, 0.02, 7.2)]
 	var farmer := _make_living_npc("NPC_Farmer", "res://assets/models/npc_farmer.glb", farmer_pts[0], -110.0, farmer_pts, 1.05, 5.5)
 	_attach_interact(farmer, "ஊர் உழவர் — பேச / Village Farmer", func():
-		SubtitleManager.show_line("villager_concern")
-		if GameState.mission_stage <= 1:
-			GameState.advance_mission(2)
+		if is_instance_valid(_cinematic) and is_instance_valid(_player) and DisplayServer.get_name() != "headless":
+			_cinematic.play_npc_dialogue(_player, farmer, [{"line": "villager_concern", "speaker": "captain"}], "village_exploration", func():
+				if GameState.mission_stage <= 1:
+					GameState.advance_mission(2)
+			)
+		else:
+			SubtitleManager.show_line("villager_concern")
+			if GameState.mission_stage <= 1:
+				GameState.advance_mission(2)
 	)
 
 	var merch_pts: Array[Vector3] = [Vector3(7.6, 0.02, -2.5), Vector3(7.9, 0.02, -13.0)]
@@ -518,9 +558,15 @@ func _place_interactables_and_living_npcs() -> void:
 
 	var elder := _make_living_npc("NPC_ElderKandan", "res://assets/models/npc_character.glb", Vector3(3.8, 0.02, -37.5), -18.0, [])
 	_attach_interact(elder, "பெரியவர் கந்தன் — பேச / Elder Kandan", func():
-		SubtitleManager.show_line("elder_complete")
-		if GameState.mission_stage >= 5:
-			GameState.advance_mission(6)
+		if is_instance_valid(_cinematic) and is_instance_valid(_player) and DisplayServer.get_name() != "headless":
+			_cinematic.play_npc_dialogue(_player, elder, [{"line": "elder_complete", "speaker": "captain"}], "mission_complete", func():
+				if GameState.mission_stage >= 5:
+					GameState.advance_mission(6)
+			)
+		else:
+			SubtitleManager.show_line("elder_complete")
+			if GameState.mission_stage >= 5:
+				GameState.advance_mission(6)
 	)
 
 	_make_interact_trigger("KaveriBankAnchor", Vector3(_canal_center_x(2.0) + 13.6, 0.12, 2.0), "காவிரி வாய்க்கால் / Kaveri Canal Bank [B]", func():
@@ -533,7 +579,7 @@ func _place_interactables_and_living_npcs() -> void:
 		SubtitleManager.show_line("stele_fact")
 		if GameState.mission_stage <= 3:
 			GameState.advance_mission(4)
-	, "res://assets/models/chola_inscription_stele.glb", 35.0)
+	, "res://assets/models/chola_inscription_stele.glb", 35.0, Vector3(1.5, 2.6, 1.1))
 
 	var post := Node3D.new()
 	post.name = "TrainingPost"
@@ -552,9 +598,9 @@ func _place_varied_foliage_and_grass() -> void:
 	for z in range(-92, 42, 12):
 		var pz := float(z) + rng.randf_range(-2.2, 2.2)
 		var px := _canal_center_x(pz) + 14.8 + rng.randf_range(-0.6, 1.8)
-		_place_glb(palm_paths[absi(z) % 2], Vector3(px, _terrain_height(px, pz) - 0.12, pz), rng.randf_range(0, 360), rng.randf_range(0.88, 1.24), Vector3.ZERO, 320.0, true)
+		_place_glb(palm_paths[absi(z) % 2], Vector3(px, _terrain_height(px, pz) - 0.12, pz), rng.randf_range(0, 360), rng.randf_range(0.88, 1.24), Vector3(0.5, 6.0, 0.5), 320.0, true)
 		var rx := _canal_center_x(pz) - 15.2 + rng.randf_range(-1.8, 1.0)
-		_place_glb(palm_paths[(absi(z) + 1) % 2], Vector3(rx, _terrain_height(rx, pz) - 0.12, pz), rng.randf_range(0, 360), rng.randf_range(0.85, 1.28), Vector3.ZERO, 320.0, true)
+		_place_glb(palm_paths[(absi(z) + 1) % 2], Vector3(rx, _terrain_height(rx, pz) - 0.12, pz), rng.randf_range(0, 360), rng.randf_range(0.85, 1.28), Vector3(0.5, 6.0, 0.5), 320.0, true)
 
 	# Outer horizon photo-scanned coastal/island broadleaf & palm grove framing distant skyline cleanly!
 	for i in range(28):
@@ -648,6 +694,12 @@ func _scatter_grass_multimesh(rng: RandomNumberGenerator) -> void:
 		mmi.multimesh = mm
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mmi.visibility_range_end = 78.0 if not OS.has_feature("android") else 42.0
+		if str(sp[0]) == "GrassMultiMesh":
+			var gm_mat := StandardMaterial3D.new()
+			gm_mat.vertex_color_use_as_albedo = true
+			gm_mat.roughness = 0.76
+			gm_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+			mmi.material_override = gm_mat
 		add_child(mmi)
 
 func _place_lamps_and_atmosphere() -> void:

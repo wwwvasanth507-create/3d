@@ -16,7 +16,7 @@ const BUS_NAMES := ["Master", "Dialogue", "Music", "Ambience", "Footsteps", "Com
 var volumes := {
 	"Master": 0.90,
 	"Dialogue": 1.00,
-	"Music": 0.55,
+	"Music": 0.72,
 	"Ambience": 0.65,
 	"Footsteps": 0.85,
 	"Combat": 0.88,
@@ -29,7 +29,7 @@ var _music_a: AudioStreamPlayer = null
 var _music_b: AudioStreamPlayer = null
 var _music_active_a: bool = true
 var _current_music: String = ""
-var _music_target_db: float = -4.0
+var _music_target_db: float = -1.5
 var _duck_amount: float = 0.0 # 0.0=normal, 1.0=ducked for dialogue
 
 var _amb_player: AudioStreamPlayer = null
@@ -314,8 +314,8 @@ func _process(delta: float) -> void:
 	# Dynamic ducking on Music & Ambience buses during spoken dialogue
 	var m_idx := AudioServer.get_bus_index("Music")
 	if m_idx >= 0:
-		var base_m: float = float(volumes.get("Music", 0.5))
-		var m_db := (linear_to_db(maxf(base_m, 0.0001)) if base_m > 0.001 else -80.0) - _duck_amount * 11.0
+		var base_m: float = float(volumes.get("Music", 0.72))
+		var m_db := (linear_to_db(maxf(base_m, 0.0001)) if base_m > 0.001 else -80.0) - _duck_amount * 7.5
 		AudioServer.set_bus_volume_db(m_idx, m_db)
 	var a_idx := AudioServer.get_bus_index("Ambience")
 	if a_idx >= 0:

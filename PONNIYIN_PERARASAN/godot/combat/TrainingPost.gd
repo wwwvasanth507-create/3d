@@ -11,6 +11,16 @@ func _ready() -> void:
 	var packed := load("res://assets/models/training_post.glb") as PackedScene
 	if packed:
 		add_child(packed.instantiate())
+	var sb := StaticBody3D.new()
+	sb.collision_layer = 1
+	sb.position = Vector3(0.0, 0.85, 0.0)
+	var cs := CollisionShape3D.new()
+	var cy := CylinderShape3D.new()
+	cy.radius = 0.24
+	cy.height = 1.70
+	cs.shape = cy
+	sb.add_child(cs)
+	add_child(sb)
 
 func on_hit() -> void:
 	hit_count += 1

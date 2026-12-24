@@ -282,6 +282,8 @@ def build_temple_v5():
     m_dark = _make_stone_2k_mat("Mat_TV5_Sanctum", None, base_col=(0.02, 0.018, 0.015, 1.0))
     m_gold = make_pbr_tex_mat("Mat_TV5_Gold", "chola_gold", metallic=0.92, roughness=0.22, normal_strength=0.8)
 
+    # Dedicated fine weathered monolith granite material (NO brick-grid masonry lines on curved statues!)
+    m_nandi = _make_stone_2k_mat("Mat_TV5_Monolith", "old_sandstone_02", normal_str=1.25, uv_scale=(2.2, 2.2), max_dim=1024)
     p = []
     # 1. Stepped Carved Adhishthana Base Plinth + Kantha Coffers + Courtyard Steps
     p.append(add_box_pbr("Upana", (38.4, 60.6, 0.72), (0, 6.0, 0.36), material=m_moss, uv_scale=0.32, bevel=0.08))
@@ -295,8 +297,8 @@ def build_temple_v5():
     # Sculpted Pranala sacred water spout on north/east wall
     p.append(add_box_pbr("PranalaSpout", (3.2, 0.92, 0.74), (18.4, -8.0, 2.55), material=m_carved, bevel=0.12))
 
-    # 2. Garbhagriha Sanctum with double wall-bays, multi-order pilasters & Devakoshta deity niches
-    p.append(add_box_pbr("SanctumCore", (21.6, 21.6, 10.6), (0, -8.0, 8.2), material=m_blocks, uv_scale=0.36))
+    # 2. Garbhagriha Sanctum with dressed ashlar walls, multi-order pilasters & Devakoshta deity niches
+    p.append(add_box_pbr("SanctumCore", (21.6, 21.6, 10.6), (0, -8.0, 8.2), material=m_ashlar, uv_scale=0.38))
     p.append(add_box_pbr("SanctumFrieze", (23.0, 23.0, 0.62), (0, -8.0, 13.1), material=m_carved, uv_scale=0.40, bevel=0.06))
     p.append(add_box_pbr("SanctumKapota", (24.8, 24.8, 1.04), (0, -8.0, 13.85), material=m_moss, uv_scale=0.38, bevel=0.26))
     for off in (-9.2, -5.0, 5.0, 9.2):
@@ -312,7 +314,7 @@ def build_temple_v5():
     w_cur = 20.4
     for t in range(13):
         h = 2.15 if t < 5 else (1.82 if t < 10 else 1.52)
-        p.append(add_box_pbr(f"TierCore_{t}", (w_cur * 0.88, w_cur * 0.88, h), (0, -8.0, z_cur + h * 0.5), material=m_blocks, uv_scale=0.38))
+        p.append(add_box_pbr(f"TierCore_{t}", (w_cur * 0.88, w_cur * 0.88, h), (0, -8.0, z_cur + h * 0.5), material=m_ashlar, uv_scale=0.40))
         p.append(add_box_pbr(f"TierKapota_{t}", (w_cur + 1.0, w_cur + 1.0, 0.34), (0, -8.0, z_cur + h - 0.14), material=m_moss, uv_scale=0.40, bevel=0.10))
         c_off = w_cur * 0.45
         k_w = max(1.0, w_cur * 0.14)
@@ -348,10 +350,19 @@ def build_temple_v5():
     kal_prof = [(1.28, 0), (0.72, 0.9), (1.05, 1.8), (0.98, 2.5), (0.48, 3.2), (0.18, 4.1), (0.04, 4.9)]
     p.append(add_lathed_profile("Kalasam", kal_prof, 20, (0, -8.0, z_cur + 5.70), material=m_gold))
 
-    # 5. Forward Mahamandapa + Balustrade Stairs + Deep Portal Alcove
-    p.append(add_box_pbr("Mandapa", (18.4, 24.0, 8.8), (0, 14.5, 7.3), material=m_blocks, uv_scale=0.36))
+    # 5. Forward Mahamandapa with real Recessed Carved Vestibule & Ajar Teak Sanctuary Gates (NO grey box PortalVoid!)
+    m_teak_t = _make_stone_2k_mat("Mat_TV5_TeakDoor", "dark_wooden_planks", normal_str=1.35, max_dim=512)
+    p.append(add_box_pbr("Mandapa", (18.4, 21.6, 8.8), (0, 13.3, 7.3), material=m_ashlar, uv_scale=0.38))
     p.append(add_box_pbr("MandapaFrieze", (19.6, 25.0, 0.56), (0, 14.5, 11.5), material=m_carved, bevel=0.06))
     p.append(add_box_pbr("MandapaKapota", (20.8, 26.2, 1.08), (0, 14.5, 12.2), material=m_moss, uv_scale=0.38, bevel=0.26))
+    # Front vestibule walls framing open central doorway corridor (x = -9.2..-2.5 and +2.5..+9.2)
+    for sx_w in (-5.9, 5.9):
+        p.append(add_box_pbr(f"PortalWing_{sx_w}", (6.6, 3.2, 8.8), (sx_w, 25.2, 7.3), material=m_ashlar, uv_scale=0.42))
+    # Recessed sanctum threshold backdrop + sculpted granite jambs + ajar teak doors with brass studs!
+    p.append(add_box_pbr("VestibuleBack", (5.6, 0.8, 7.4), (0, 23.8, 6.4), material=m_dark))
+    for dsx in (-1, 1):
+        p.append(add_box_pbr(f"TempleDoor_{dsx}", (2.1, 0.24, 6.2), (dsx * 1.95, 25.2, 5.95), (0, 0, dsx * 0.48), material=m_teak_t, bevel=0.04))
+        p += _dravidian_pillar(f"VestKuthu_{dsx}", dsx * 3.1, 25.5, 2.88, 1.6, 0.45, m_moss, m_gold, m_carved)
     for my in (6.5, 11.8, 17.2, 22.8):
         p += _sculpted_pilaster(f"MPE_{my}", 9.2, my, 2.88, 8.6, "+X", m_moss, m_carved, m_ashlar)
         p += _sculpted_pilaster(f"MPW_{my}", -9.2, my, 2.88, 8.6, "-X", m_moss, m_carved, m_ashlar)
@@ -361,7 +372,6 @@ def build_temple_v5():
     p += _dravidian_pillar("PortalColR", 3.45, 26.8, 2.88, 7.4, 1.15, m_moss, m_carved, m_ashlar)
     p.append(add_box_pbr("PortalLintel", (8.6, 1.65, 1.10), (0, 26.8, 10.6), material=m_moss, bevel=0.16))
     p += _horseshoe_kudu("PortalTorana", 0, 27.65, 11.55, 1.65, math.pi, m_moss, m_carved)
-    p.append(add_box_pbr("PortalVoid", (4.8, 1.4, 6.6), (0, 26.35, 6.1), material=m_dark))
     for i in range(6):
         p.append(add_box_pbr(f"Stair_{i}", (10.2, 1.15, 0.44), (0, 27.8 + i * 0.96, 2.55 - i * 0.39), material=m_ashlar, uv_scale=0.45, bevel=0.04))
     for sx in (-5.4, 5.4):
@@ -384,7 +394,7 @@ def build_temple_v5():
             p += _dravidian_pillar(f"NP_{px}_{py}", px, py, 1.82, 6.45, 1.05, m_moss, m_carved, m_ashlar)
     p.append(add_box_pbr("NandiRoof", (12.2, 13.6, 0.88), (0, 42.0, 8.65), material=m_moss, bevel=0.22))
     p += _kuta_mini_shrine("NandiRoofDome", 0, 42.0, 9.08, 3.6, 2.2, m_carved, m_moss, m_gold)
-    p += _sculpted_nandi("SriNandi", (0, 42.0, 1.82), 0.0, 0.98, m_ashlar, m_gold, m_moss)
+    p += _sculpted_nandi("SriNandi", (0, 42.0, 1.82), 0.0, 0.98, m_nandi, m_gold, m_moss)
 
     merged = apply_and_join(p, "BrihadeeswararV5")
     res = _export_with_lod1([merged], MODELS_OUT / "brihadeeswarar_temple.glb", "brihadeeswarar_temple_v5.blend", lod1_ratio=0.36)

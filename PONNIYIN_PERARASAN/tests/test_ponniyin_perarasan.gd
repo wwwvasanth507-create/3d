@@ -143,6 +143,45 @@ func _physics_process(_delta: float) -> bool:
 		else:
 			print("[PP V3 OK] Mission 001 0->6 completed (+100 Pon) & Dialogue cinematic verified")
 
+		# 8b. Stage 5 & 11 Physics Collision, Architecture & Shader Regression Gates
+		var world3d: World3D = player.get_world_3d()
+		if world3d == null:
+			_fail("Missing World3D for collision tests")
+		else:
+			var space := world3d.direct_space_state
+			# Floor collision check on Village Street, Mahamandapa Staircase, Temple Plinth, & Ghat Steps
+			for fp in [
+				["Street", Vector3(0.0, 5.0, 12.0)],
+				["TempleStairs", Vector3(0.0, 12.0, -79.0)],
+				["TempleCourtyard", Vector3(0.0, 12.0, -90.0)],
+				["GhatSteps", Vector3(-23.0, 5.0, 2.0)],
+			]:
+				var pt: Vector3 = fp[1]
+				var rh := space.intersect_ray(PhysicsRayQueryParameters3D.create(pt, pt - Vector3(0, 15, 0), 1))
+				if rh.is_empty():
+					_fail("Missing floor collision at " + str(fp[0]))
+			# Wall/Obstruction collision check on Temple Core Wall, Gopuram Pier, TrainingPost & Stele
+			for wp in [
+				["GopuramPier", Vector3(-5.0, 2.0, -39.0), Vector3(-5.0, 2.0, -52.0)],
+				["TrainingPost", Vector3(5.6, 1.0, 6.0), Vector3(5.6, 1.0, 2.0)],
+				["InscriptionStele", Vector3(-5.6, 1.2, -13.0), Vector3(-5.6, 1.2, -18.5)],
+			]:
+				var wh := space.intersect_ray(PhysicsRayQueryParameters3D.create(wp[1], wp[2], 1))
+				if wh.is_empty():
+					_fail("Player can walk through solid obstacle: " + str(wp[0]))
+		var sa := player.get_node_or_null("CameraPivot/SpringArm3D") as SpringArm3D
+		if sa == null:
+			for c in player.get_node("CameraPivot").get_children():
+				if c is SpringArm3D:
+					sa = c
+		if sa == null or sa.collision_mask != 1:
+			_fail("Camera SpringArm3D missing collision_mask=1")
+		var terrain := _main.get_node_or_null("DeltaGround")
+		var canal := _main.get_node_or_null("KaveriCanal") as MeshInstance3D
+		if terrain == null or canal == null or not (canal.material_override is ShaderMaterial):
+			_fail("Terrain or Water ShaderMaterial invalid")
+		print("[PP V6 OK] Physics collisions (Street, Temple Stairs/Plinth, Ghat, Gopuram, Post, Stele), Camera SpringArm & Shaders verified")
+
 		# 9. Verify dialogue grades
 		if str(sub.get_line("stele_fact").get("grade", "")) != "A" or str(sub.get_line("veerapandi_1").get("grade", "")) != "C":
 			_fail("Historical grade verification failed")

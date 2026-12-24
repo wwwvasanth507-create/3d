@@ -358,20 +358,31 @@ def build_palms_v5():
 
 
 def build_props_v5():
-    """Upgraded Chola market stall, stone well, bullock cart, grain bin, ghat & stele with 2K CC0 PBR."""
-    # 1. Market Stall
+    """Upgraded Chola market stall (open timber trestle w/ goods on counter), well, bullock cart, ghat & stele."""
+    # 1. Market Stall — open teak trestle table (NO pale closed drywall cube!) stocked with bowls & woven cloth bolts!
     clear_scene()
     m_wd = _mat_2k("Mat_MS_Wood", "brown_planks_04", roughness_default=0.70, normal_str=1.2, max_dim=512)
+    m_dw = _mat_2k("Mat_MS_Dark", "dark_wooden_planks", roughness_default=0.68, normal_str=1.3, max_dim=512)
     m_th = _mat_2k("Mat_MS_Reed", "reed_roof_03", roughness_default=0.88, normal_str=1.5, max_dim=512)
-    m_cl = _mat_2k("Mat_MS_Cloth", None, roughness_default=0.86, tint=(0.86, 0.78, 0.64, 1.0))
+    m_cl = _mat_2k("Mat_MS_Cloth", "rough_linen", roughness_default=0.86, max_dim=512)
+    m_clay = _mat_2k("Mat_MS_Clay", "clay_plaster", roughness_default=0.78, max_dim=512)
+    m_brass = make_pbr_tex_mat("Mat_MS_Brass", "chola_gold", metallic=0.86, roughness=0.28)
     p = [
-        add_box_pbr("Counter", (3.2, 1.1, 0.92), (0, 0, 0.46), material=m_wd, bevel=0.03),
-        add_box_pbr("ClothTop", (3.24, 1.14, 0.06), (0, 0, 0.94), material=m_cl),
-        add_box_pbr("Canopy", (3.6, 1.85, 0.14), (0, -0.1, 2.45), (0.22, 0, 0), material=m_th, bevel=0.03),
+        add_box_pbr("CounterPlank", (3.28, 1.16, 0.10), (0, 0, 0.88), material=m_wd, bevel=0.025),
+        add_box_pbr("LowerShelf", (3.08, 0.98, 0.06), (0, 0, 0.34), material=m_dw, bevel=0.015),
+        add_box_pbr("ClothRunner", (2.10, 1.18, 0.04), (0, 0, 0.94), material=m_cl),
+        add_box_pbr("Canopy", (3.65, 1.95, 0.12), (0, -0.08, 2.45), (0.22, 0, 0), material=m_th, bevel=0.03),
     ]
     for sx in (-1.45, 1.45):
         for sy in (-0.45, 0.45):
-            p.append(add_cyl_pbr(f"Post_{sx}_{sy}", 0.075, 0.065, 2.45, 8, (sx, sy, 1.22), material=m_wd))
+            p.append(add_cyl_pbr(f"Post_{sx}_{sy}", 0.068, 0.060, 2.45, 10, (sx, sy, 1.22), material=m_dw))
+    # Stocked goods ON TOP of counter & lower shelf!
+    for ox in (-0.95, -0.35):
+        p.append(add_lathed_profile(f"SpiceBowl_{ox}", [(0.12, 0), (0.24, 0.09), (0.26, 0.16), (0.22, 0.16), (0.14, 0.05)], 14, (ox, 0.05, 0.95), material=m_brass))
+    p.append(add_lathed_profile("CounterJar", [(0.11, 0), (0.22, 0.14), (0.18, 0.28), (0.10, 0.36), (0.13, 0.40)], 14, (0.38, -0.06, 0.95), material=m_clay))
+    for bz in (1.01, 1.13):
+        p.append(add_cyl_pbr(f"ClothRoll_{bz}", 0.085, 0.085, 0.56, 12, (1.05, 0.02, bz), (0, math.pi / 2, 0.15), material=m_cl))
+    p.append(add_lathed_profile("UnderPot", [(0.14, 0), (0.26, 0.16), (0.22, 0.34), (0.12, 0.42)], 12, (-0.5, 0, 0.37), material=m_clay))
     r = _save_and_export([apply_and_join(p, "MarketStallV5")], MODELS_OUT / "market_stall.glb", "market_stall_v5.blend")
     print(f"  [{'OK' if r['valid'] else 'FAIL'}] market_stall.glb (V5): {r['triangles']} tris")
 
@@ -442,32 +453,52 @@ def build_props_v5():
 
 
 def build_grass_v5():
-    """Lush 18-blade multi-height arched grass tuft (~108 tris) textured naturally green for fast RTX 4050 + Android MultiMesh."""
+    """Organic 22-blade tapered curved grass cluster with vertex-color root-to-tip botanical shading."""
     clear_scene()
-    m_gr = _mat_2k("Mat_GrassV5", None, roughness_default=0.72, tint=(0.24, 0.40, 0.11, 1.0))
+    mat = bpy.data.materials.new("Mat_GrassV5")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    bsdf.inputs["Roughness"].default_value = 0.74
+    vcol = nt.nodes.new("ShaderNodeVertexColor")
+    vcol.layer_name = "Col"
+    nt.links.new(vcol.outputs["Color"], bsdf.inputs["Base Color"])
+
     rng = random.Random(5150)
     mesh = bpy.data.meshes.new("GrassV5_Mesh")
     obj = bpy.data.objects.new("GrassTuftV5", mesh)
     bpy.context.collection.objects.link(obj)
     bm = bmesh.new()
-    for i in range(18):
-        ang = (i / 18.0) * math.tau + rng.uniform(-0.20, 0.20)
-        rad = rng.uniform(0.02, 0.22)
+    col_layer = bm.loops.layers.color.new("Col")
+    c_root = (0.11, 0.19, 0.04, 1.0)
+    c_mid  = (0.22, 0.37, 0.09, 1.0)
+    c_tip  = (0.42, 0.56, 0.16, 1.0)
+
+    def _set_col(face, vert_colors):
+        for loop in face.loops:
+            loop[col_layer] = vert_colors.get(loop.vert, c_mid)
+
+    for i in range(22):
+        ang = (i / 22.0) * math.tau + rng.uniform(-0.24, 0.24)
+        rad = rng.uniform(0.01, 0.26)
         cx, cy = math.cos(ang) * rad, math.sin(ang) * rad
-        h = rng.uniform(0.28, 0.62)
-        w = rng.uniform(0.024, 0.038)
-        lean = rng.uniform(0.10, 0.26)
+        h = rng.uniform(0.20, 0.52)
+        w = rng.uniform(0.018, 0.030)
+        lean = rng.uniform(0.10, 0.28)
         dx, dy = math.cos(ang), math.sin(ang)
         px, py = -dy * w, dx * w
         v0 = bm.verts.new((cx - px, cy - py, 0.0))
         v1 = bm.verts.new((cx + px, cy + py, 0.0))
-        v2 = bm.verts.new((cx + dx * lean * 0.48 + px * 0.7, cy + dy * lean * 0.48 + py * 0.7, h * 0.54))
-        v3 = bm.verts.new((cx + dx * lean * 0.48 - px * 0.7, cy + dy * lean * 0.48 - py * 0.7, h * 0.54))
+        v2 = bm.verts.new((cx + dx * lean * 0.45 + px * 0.65, cy + dy * lean * 0.45 + py * 0.65, h * 0.52))
+        v3 = bm.verts.new((cx + dx * lean * 0.45 - px * 0.65, cy + dy * lean * 0.45 - py * 0.65, h * 0.52))
         v4 = bm.verts.new((cx + dx * lean, cy + dy * lean, h))
-        bm.faces.new((v0, v1, v2, v3))
-        bm.faces.new((v3, v2, v4))
+        cmap = {v0: c_root, v1: c_root, v2: c_mid, v3: c_mid, v4: c_tip}
+        f1 = bm.faces.new((v0, v1, v2, v3))
+        f2 = bm.faces.new((v3, v2, v4))
+        _set_col(f1, cmap)
+        _set_col(f2, cmap)
     bm.to_mesh(mesh); bm.free()
-    assign_box_uvs(obj, 1.0); obj.data.materials.append(m_gr)
+    assign_box_uvs(obj, 1.0); obj.data.materials.append(mat)
     res = export_glb_clean(str(MODELS_OUT / "grass_tuft.glb"), [obj])
     print(f"  [{'OK' if res['valid'] else 'FAIL'}] grass_tuft.glb (V5): {res['triangles']} tris")
 

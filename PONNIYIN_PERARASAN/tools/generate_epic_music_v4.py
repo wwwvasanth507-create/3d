@@ -15,6 +15,7 @@ French Horns, Brass Section, Trombones, Timpani, Taiko War Drums, Choir Aahs, Si
 Every MIDI is rendered at 44,100 Hz via FluidSynth with built-in hall reverb & chorus, then finished in FFmpeg
 for clean EBU loudness (-16 LUFS) and smooth loop crossfade, saved to godot/audio/music/.
 """
+import math
 import subprocess
 from pathlib import Path
 import imageio_ffmpeg
@@ -61,17 +62,26 @@ def _events_to_track(events: list, ch: int, prog: int, pan: int = 64, vol: int =
     tr.append(mido.Message("control_change", channel=ch, control=7, value=vol, time=0))
     tr.append(mido.Message("control_change", channel=ch, control=10, value=pan, time=0))
     tr.append(mido.Message("control_change", channel=ch, control=91, value=82, time=0))  # Reverb send
+    # Expressive dynamic swells (CC11) across phrases so strings & brass breathe organically
     raw = []
     for tick_on, dur, note, vel in events:
         if 20 <= note <= 108 and dur > 0:
             raw.append((int(tick_on), 1, note, int(max(1, min(127, vel)))))
             raw.append((int(tick_on + dur), 0, note, 0))
+    if events and ch != 9:
+        max_t = max(int(e[0] + e[1]) for e in events)
+        for st_t in range(0, max_t, TPB):
+            bar_pos = (st_t % (4 * TPB)) / float(4 * TPB)
+            expr = int(96 + 26 * math.sin(bar_pos * math.pi))
+            raw.append((st_t, 2, 11, min(127, max(64, expr))))
     raw.sort(key=lambda x: (x[0], x[1]))
     prev = 0
     for tk, kind, note, vel in raw:
         dt = max(0, tk - prev)
         prev = tk
-        if kind == 1:
+        if kind == 2:
+            tr.append(mido.Message("control_change", channel=ch, control=note, value=vel, time=dt))
+        elif kind == 1:
             tr.append(mido.Message("note_on", channel=ch, note=note, velocity=vel, time=dt))
         else:
             tr.append(mido.Message("note_off", channel=ch, note=note, velocity=0, time=dt))
@@ -106,7 +116,7 @@ def render_midi_to_ogg(mid: mido.MidiFile, out_ogg: Path, loop_xfade_s: float = 
         d = d[:-xf]
     clean_wav = TMP / (out_ogg.stem + "_clean.wav")
     sf.write(str(clean_wav), d, sr)
-    af = "loudnorm=I=-15:TP=-1.2:LRA=10"
+    af = "loudnorm=I=-13.0:TP=-1.0:LRA=9"
     subprocess.run([FFMPEG, "-y", "-hide_banner", "-loglevel", "error", "-i", str(clean_wav), "-af", af, "-c:a", "libvorbis", "-q:a", "6", str(out_ogg)], check=True)
     print(f"  [EPIC SCORE] {out_ogg.name} ({len(d)/sr:.1f}s, {out_ogg.stat().st_size} bytes)")
 
@@ -128,28 +138,28 @@ def compose_rajaraja_main():
     mel = [62, 69, 67, 65, 64, 62, 60, 62,  65, 67, 69, 70, 69, 67, 64, 62]
     for bar, r in enumerate(roots):
         t0 = bar * 4 * TPB
-        bass_ev.append((t0, 3.8 * TPB, r, 108))
-        bass_ev.append((t0, 3.8 * TPB, r + 12, 92))
-        choir_ev.append((t0, 3.9 * TPB, r + 24, 72))
-        choir_ev.append((t0, 3.9 * TPB, r + 31, 68))
-        # Sweeping orchestral string chords + eighth-note ostinato
+        bass_ev.append((t0, 3.8 * TPB, r, 114))
+        bass_ev.append((t0, 3.8 * TPB, r + 12, 98))
+        choir_ev.append((t0, 3.9 * TPB, r + 24, 78))
+        choir_ev.append((t0, 3.9 * TPB, r + 31, 74))
+        # Sweeping orchestral string chords + driving 8th-note ostinato
+        for e in range(8):
+            str_ev.append((t0 + e * (TPB // 2), 0.45 * TPB, r + 24 + (7 if e % 2 == 1 else 0), 104 if e % 2 == 0 else 88))
         for b in range(4):
-            str_ev.append((t0 + b * TPB, 0.9 * TPB, r + 24, 96 if b == 0 else 82))
-            str_ev.append((t0 + b * TPB, 0.9 * TPB, r + 27, 88))
-            str_ev.append((t0 + b * TPB, 0.9 * TPB, r + 31, 90))
+            str_ev.append((t0 + b * TPB, 0.9 * TPB, r + 27, 90))
+            str_ev.append((t0 + b * TPB, 0.9 * TPB, r + 31, 92))
         # Heroic French Horn & Brass Fanfare
         n = mel[bar % len(mel)]
-        horn_ev.append((t0, 1.8 * TPB, n, 114))
-        horn_ev.append((t0 + 2 * TPB, 1.8 * TPB, n + (2 if bar % 2 == 0 else -2), 108))
-        if bar >= 4:
-            brs_ev.append((t0, 1.8 * TPB, n - 12, 104))
-            brs_ev.append((t0 + 2 * TPB, 1.8 * TPB, n - 10, 100))
-        # Deep Timpani + Taiko cinematic impacts
-        timp_ev.append((t0, 1.4 * TPB, r, 118))
-        timp_ev.append((t0 + 2.5 * TPB, 1.0 * TPB, r, 96))
-        taiko_ev.append((t0, 0.8 * TPB, 36, 122))
-        taiko_ev.append((t0 + 2 * TPB, 0.6 * TPB, 38, 104))
-        taiko_ev.append((t0 + 3.5 * TPB, 0.4 * TPB, 36, 112))
+        horn_ev.append((t0, 1.8 * TPB, n, 118))
+        horn_ev.append((t0 + 2 * TPB, 1.8 * TPB, n + (2 if bar % 2 == 0 else -2), 112))
+        if bar >= 2:
+            brs_ev.append((t0, 1.8 * TPB, n - 12, 110))
+            brs_ev.append((t0 + 2 * TPB, 1.8 * TPB, n - 10, 106))
+        # Deep Timpani + Syncopated Thavil/Taiko Chola war drum cadence
+        timp_ev.append((t0, 1.4 * TPB, r, 122))
+        timp_ev.append((t0 + 2.5 * TPB, 1.0 * TPB, r, 104))
+        for beat_off, d_note, d_vel in ((0.0, 36, 124), (0.75, 38, 104), (1.5, 36, 116), (2.0, 38, 118), (3.0, 36, 120), (3.5, 38, 110)):
+            taiko_ev.append((t0 + beat_off * TPB, 0.42 * TPB, d_note, d_vel))
     mid.tracks.append(_events_to_track(bass_ev, 0, PROG_CONTRABASS, 64, 112))
     mid.tracks.append(_events_to_track(str_ev, 1, PROG_STRINGS, 42, 106))
     mid.tracks.append(_events_to_track(horn_ev, 2, PROG_HORN, 80, 118))

@@ -359,10 +359,15 @@ def _build_tailored_veshti(bm_obj, arm, mat_veshti, is_king):
             rx = 0.195 - 0.030 * k
             ry = 0.155 - 0.025 * k
         else:
-            rx = 0.248 - 0.053 * (t / 0.86)
-            ry = 0.205 - 0.050 * (t / 0.86)
+            rx = 0.256 - 0.062 * (t / 0.86)
+            ry = 0.208 - 0.052 * (t / 0.86)
         rings.append(((0.0, -0.035, z), rx, ry))
-    skirt = add_lofted_tube("CholaVeshtiV5", rings, segments=64, cap_ends=False, material=mat_veshti, uv_scale_v=1.5, fold_amp=0.0055, fold_freq=10)
+    skirt = add_lofted_tube("CholaVeshtiV5", rings, segments=64, cap_ends=False, material=mat_veshti, uv_scale_v=1.5, fold_amp=0.006, fold_freq=10)
+    # Add authentic front center-pleated Kosavam fan ridges so Veshti reads as draped cloth instead of a plain tube
+    for v in skirt.data.vertices:
+        if v.co.y < -0.04 and abs(v.co.x) < 0.14 and v.co.z < hip_z - 0.08:
+            fan = math.sin(v.co.x * 58.0) * 0.011 * (1.0 - max(0.0, (v.co.z - ankle_z) / max(hip_z - ankle_z, 0.1)) * 0.45)
+            v.co.y -= abs(fan) + 0.005
     # Clean analytical bone weights prevent center thigh pinch & backface intersect!
     for bn in ("pelvis", "thigh_l", "thigh_r", "calf_l", "calf_r"):
         skirt.vertex_groups.new(name=bn)
@@ -407,17 +412,17 @@ def _build_royal_angavastram(bm_obj, arm, mat_silk):
         Vector((0.08, 0.14, clav_z - 0.28)),
     ]
     rings = []
-    n_sub = 24
+    n_sub = 26
     for i in range(n_sub):
         ft = i / float(n_sub - 1) * (len(spine_pts) - 1)
         idx = min(len(spine_pts) - 2, int(ft))
         frac = ft - idx
         p = spine_pts[idx].lerp(spine_pts[idx + 1], frac)
         hit, loc, norm, _ = bm_obj.closest_point_on_mesh(p)
-        pos = (loc + norm * 0.016) if hit else p
-        rings.append(((pos.x, pos.y, pos.z), 0.072, 0.018))
-    sash = add_lofted_tube("AngavastramV5", rings, segments=18, material=mat_silk, uv_scale_v=2.8, fold_amp=0.04, fold_freq=8)
-    _conformed_garment(sash, bm_obj, arm, offset=0.012, thickness=0.004, use_shrinkwrap=False)
+        pos = (loc + norm * 0.0085) if hit else p
+        rings.append(((pos.x, pos.y, pos.z), 0.088, 0.0060))
+    sash = add_lofted_tube("AngavastramV5", rings, segments=22, material=mat_silk, uv_scale_v=2.8, fold_amp=0.08, fold_freq=7)
+    _conformed_garment(sash, bm_obj, arm, offset=0.0115, thickness=0.0025, use_shrinkwrap=True)
     return sash
 
 
@@ -575,31 +580,36 @@ def _anim_slash_v5(arm, n=18, rev=False):
 
 def _anim_speak_v5(arm, n=48):
     pb = arm.pose.bones
-    for f, hd, sp, ar_l, lw_l, lw_r in [
-        (1, 0, 0, 4, -22, -20),
-        (n // 3, 4, 4, 24, -64, -32),
-        (2 * n // 3, -4, -3, 18, -50, -58),
-        (n, 0, 0, 4, -22, -20),
+    for f, hd, sp, lw_l, lw_r in [
+        (1, 0, 0, -24, -18),
+        (n // 3, 4.5, 2.5, -56, -24),
+        (2 * n // 3, -3.5, -2.0, -34, -46),
+        (n, 0, 0, -24, -18),
     ]:
         _anim_reset(arm); _natural_base_pose(arm)
-        _pose_world(arm, pb["head"], (2, 0, hd))
+        _aim_bone_world(arm, pb["upperarm_l"], Vector((0.15, -0.10, -0.98)))
+        _aim_bone_world(arm, pb["upperarm_r"], Vector((-0.16, -0.06, -0.98)))
+        _pose_world(arm, pb["head"], (2.5, 0, hd))
         _pose_world(arm, pb["spine_02"], (0, 0, sp))
-        _pose_world(arm, pb["upperarm_l"], (ar_l, -26, 0))
-        _pose_world(arm, pb["lowerarm_l"], (lw_l, 4, 0))
-        _pose_world(arm, pb["lowerarm_r"], (lw_r, -4, 0))
+        pb["lowerarm_l"].rotation_mode = "QUATERNION"
+        pb["lowerarm_l"].rotation_quaternion = Euler((math.radians(lw_l), 0.0, 0.0), "XYZ").to_quaternion()
+        pb["lowerarm_r"].rotation_mode = "QUATERNION"
+        pb["lowerarm_r"].rotation_quaternion = Euler((math.radians(lw_r), 0.0, 0.0), "XYZ").to_quaternion()
         if "Jaw" in pb:
             _pose_world(arm, pb["Jaw"], (6.5 if f in (n // 3, 2 * n // 3) else -2.0, 0, 0))
-        for b in ("head", "spine_02", "upperarm_l", "lowerarm_l", "lowerarm_r") + (("Jaw",) if "Jaw" in pb else ()):
+        for b in ("pelvis", "spine_01", "spine_02", "head", "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "thigh_l", "thigh_r", "calf_l", "calf_r") + (("Jaw",) if "Jaw" in pb else ()):
             _kf_all(pb[b], f)
 
 
 def _anim_listen_v5(arm, n=48):
     pb = arm.pose.bones
-    for f, nod in [(1, 0), (n // 2, 6.5), (n, 0)]:
+    for f, nod in [(1, 0), (n // 2, 5.5), (n, 0)]:
         _anim_reset(arm); _natural_base_pose(arm)
+        _aim_bone_world(arm, pb["upperarm_l"], Vector((0.16, -0.05, -0.98)))
+        _aim_bone_world(arm, pb["upperarm_r"], Vector((-0.16, -0.05, -0.98)))
         _pose_world(arm, pb["head"], (nod, 2.0, 2.0))
         _pose_world(arm, pb["spine_02"], (-1.5, 0, 0))
-        for b in ("head", "spine_02", "upperarm_l", "upperarm_r"):
+        for b in ("pelvis", "spine_01", "spine_02", "head", "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "thigh_l", "thigh_r", "calf_l", "calf_r"):
             _kf_all(pb[b], f)
 
 
@@ -697,10 +707,24 @@ def build_char_v5(name, glb_name, blend_name, role="king", full_anims=False):
 
     mouth_front_y = min(v.y for v in vs if abs(v.z - lip_mid_z) < 0.018 and abs(v.x) < 0.03)
     if role in ("king", "king_ceremonial", "king_battle", "guard", "merchant", "elder"):
-        for sx in (-0.011, 0.011):
-            mu = add_sphere_pbr(f"MustV5_{sx}", 0.0048, 10, 8, (sx, mouth_front_y + 0.0055, lip_mid_z + 0.0072), (1.9, 0.60, 0.42), material=mat_hair_facial)
-            mu.rotation_euler = (0, 0, 0.14 if sx < 0 else -0.14)
-            all_meshes.append(_bind_rigid(mu, arm, "head"))
+        # Continuous sculpted royal mustache hugging upper philtrum arch flush (no floating dashes!)
+        m_pts = [
+            (-0.025, 0.0016, lip_mid_z + 0.0014),
+            (-0.017, 0.0036, lip_mid_z + 0.0052),
+            (-0.008, 0.0044, lip_mid_z + 0.0068),
+            (0.0,    0.0034, lip_mid_z + 0.0060),
+            (0.008,  0.0044, lip_mid_z + 0.0068),
+            (0.017,  0.0036, lip_mid_z + 0.0052),
+            (0.025,  0.0016, lip_mid_z + 0.0014),
+        ]
+        m_rings = []
+        for idx_m, (mx, mr, mz) in enumerate(m_pts):
+            # Sample skin surface right at (mx, mz) so mustache hugs lip anatomy tightly!
+            near_m = [v for v in vs if abs(v.x - mx) < 0.005 and abs(v.z - mz) < 0.005 and v.y < -0.04]
+            my = (min(v.y for v in near_m) - 0.0005) if near_m else (mouth_front_y + 0.004)
+            m_rings.append(((mx, my, mz), mr, mr * 0.68))
+        mu_arch = add_lofted_tube("MustacheArchV5", m_rings, segments=10, cap_ends=True, material=mat_hair_facial, uv_scale_v=1.0)
+        all_meshes.append(_bind_rigid(mu_arch, arm, "head"))
     if role == "elder":
         chin_y = min(v.y for v in vs if (lip_mid_z - 0.048) < v.z < (lip_mid_z - 0.015) and abs(v.x) < 0.025)
         go = add_sphere_pbr("GoateeV5", 0.012, 12, 8, (0, chin_y + 0.009, lip_mid_z - 0.032), (0.65, 0.28, 0.55), material=mat_hair_facial)
@@ -724,12 +748,29 @@ def build_char_v5(name, glb_name, blend_name, role="king", full_anims=False):
         all_meshes.append(kamar)
 
         waist_front_y = min(v.y for v in vs if 0.92 < v.z < 1.02 and abs(v.x) < 0.06)
-        clasp_y = min(waist_front_y - 0.028, -0.222)
-        all_meshes.append(_bind_rigid(add_sphere_pbr("KamarClaspV5", 0.046, 16, 12, (0, clasp_y, hip_top_z - 0.045), (1.05, 0.36, 0.78), material=mat_gold), arm, "pelvis"))
-        # Tapered pleated cloth sash-drop hanging softly in front of Veshti (no boxy edges!)
-        sash_rings = [((0.0, clasp_y - 0.035, hip_top_z - 0.44), 0.058, 0.009), ((0.0, clasp_y - 0.018, hip_top_z - 0.24), 0.046, 0.010), ((0.0, clasp_y - 0.004, hip_top_z - 0.07), 0.034, 0.010)]
-        sash_drop = add_lofted_tube("SashDropV5", sash_rings, segments=20, cap_ends=True, material=mat_silk, uv_scale_v=1.5, fold_amp=0.025, fold_freq=4)
-        all_meshes.append(_bind_rigid(sash_drop, arm, "pelvis"))
+        clasp_y = min(waist_front_y - 0.024, -0.220)
+        # Carved embossed Odiyanam floral gold belt buckle w/ ruby inset + pleated dual silk sash cascade
+        clasp_parts = [
+            add_cyl_pbr("OdiyanamOuter", 0.052, 0.048, 0.016, 16, (0, clasp_y, hip_top_z - 0.045), (math.pi / 2, 0, 0), material=mat_gold),
+            add_cyl_pbr("OdiyanamRim", 0.038, 0.038, 0.020, 14, (0, clasp_y - 0.004, hip_top_z - 0.045), (math.pi / 2, 0, 0), material=mat_gold),
+            add_sphere_pbr("OdiyanamRuby", 0.018, 10, 8, (0, clasp_y - 0.011, hip_top_z - 0.045), (1.0, 0.55, 1.0), material=mat_ruby),
+        ]
+        all_meshes.append(_bind_rigid(apply_and_join(clasp_parts, "OdiyanamBuckleV5"), arm, "pelvis"))
+        sash_parts = []
+        for s_off, z_bot, w_bot, yaw_s in ((0.015, 0.46, 0.068, 0.04), (-0.055, 0.36, 0.044, -0.14)):
+            s_rings = [
+                ((s_off, clasp_y - 0.038, hip_top_z - z_bot), w_bot, 0.006),
+                ((s_off * 0.8, clasp_y - 0.022, hip_top_z - z_bot * 0.55), w_bot * 0.78, 0.007),
+                ((s_off * 0.4, clasp_y - 0.006, hip_top_z - 0.065), 0.028, 0.007),
+            ]
+            sr_obj = add_lofted_tube(f"SashCascade_{s_off}", s_rings, segments=18, cap_ends=True, material=mat_silk, uv_scale_v=1.6, fold_amp=0.04, fold_freq=5)
+            sr_obj.rotation_euler = (0, yaw_s, 0)
+            sash_parts.append(sr_obj)
+        all_meshes.append(_bind_rigid(apply_and_join(sash_parts, "SashDropV5"), arm, "pelvis"))
+        # Traditional Makara-Kundala royal gold ear ornaments on left & right earlobes
+        for esx in (-1, 1):
+            kundala = add_cyl_pbr(f"MakaraKundala_{esx}", 0.014, 0.010, 0.008, 12, (esx * (fore_rx + 0.006), fore_y_mid + 0.015, lip_mid_z + 0.036), (0, math.pi / 2, 0), material=mat_gold)
+            all_meshes.append(_bind_rigid(kundala, arm, "head"))
 
         # Continuous unbroken gold collar chains hugging neck base & riding cleanly OVER skin + Angavastram (joined 1 mesh!)
         clav_z = arm.data.bones["clavicle_l"].head_local.z
@@ -746,11 +787,15 @@ def build_char_v5(name, glb_name, blend_name, role="king", full_anims=False):
                 front_t = max(0.0, -by / max(ry, 0.01))
                 bz = z_top - z_drop * (front_t ** 1.32)
                 hit_b, loc_b, norm_b, _ = bm.closest_point_on_mesh(Vector((bx, by, bz)))
-                p_out = (loc_b + norm_b * 0.015) if hit_b else Vector((bx, by, bz))
+                p_out = (loc_b + norm_b * 0.018) if hit_b else Vector((bx, by, bz))
+                if by < 0:
+                    near_ch = [v for v in vs if abs(v.x - p_out.x) < 0.024 and abs(v.z - p_out.z) < 0.024 and v.y < 0.0]
+                    if near_ch:
+                        p_out.y = min(p_out.y, min(v.y for v in near_ch) - 0.012)
                 if angavastram:
                     hit_s, loc_s, norm_s, _ = angavastram.closest_point_on_mesh(p_out)
-                    if hit_s and (loc_s - p_out).length < 0.024:
-                        p_out = loc_s + norm_s * 0.008
+                    if hit_s and (loc_s - p_out).length < 0.026:
+                        p_out = loc_s + norm_s * 0.010
                 ring_pts.append(((p_out.x, p_out.y, p_out.z), r_bead, r_bead))
             for bi in range(n_pts):
                 c0 = ring_pts[bi][0]
@@ -777,12 +822,20 @@ def build_char_v5(name, glb_name, blend_name, role="king", full_anims=False):
             kankana.rotation_quaternion = ldir.to_track_quat("Z", "Y")
             all_meshes.append(_bind_rigid(kankana, arm, l_bn))
 
-        # Elliptical Crown / Royal Patta fitted cleanly OVER ScalpCapV5 hair!
+        # Elliptical Crown / Royal Patta with raised gold filigree rim & faceted ruby bezel!
         if role == "king":
-            patta = add_lathed_profile("RoyalPattaV5", [(fore_rx * 1.15, fore_z - 0.012), (fore_rx * 1.19, fore_z + 0.008), (fore_rx * 1.14, fore_z + 0.026)], 32, (0, fore_y_mid, 0), material=mat_gold)
+            patta_p = [
+                add_lathed_profile("PattaBase", [(fore_rx * 1.15, fore_z - 0.012), (fore_rx * 1.19, fore_z + 0.008), (fore_rx * 1.14, fore_z + 0.026)], 36, (0, fore_y_mid, 0), material=mat_gold),
+                add_lathed_profile("PattaRimB", [(fore_rx * 1.17, fore_z - 0.015), (fore_rx * 1.21, fore_z - 0.010), (fore_rx * 1.17, fore_z - 0.005)], 36, (0, fore_y_mid, 0), material=mat_gold),
+                add_lathed_profile("PattaRimT", [(fore_rx * 1.17, fore_z + 0.023), (fore_rx * 1.21, fore_z + 0.028), (fore_rx * 1.16, fore_z + 0.032)], 36, (0, fore_y_mid, 0), material=mat_gold),
+            ]
+            patta = apply_and_join(patta_p, "RoyalPattaV5")
             patta.scale = (1.0, head_y_ratio, 1.0)
-            gem = add_sphere_pbr("PattaRubyV5", 0.013, 12, 8, (0, fore_y_mid - fore_rx * 1.19 * head_y_ratio - 0.003, fore_z + 0.008), material=mat_ruby)
+            ruby_y = fore_y_mid - fore_rx * 1.20 * head_y_ratio - 0.002
+            bezel = add_cyl_pbr("PattaBezelV5", 0.019, 0.017, 0.009, 8, (0, ruby_y + 0.002, fore_z + 0.008), (math.pi / 2, 0, 0), material=mat_gold)
+            gem = add_sphere_pbr("PattaRubyV5", 0.0125, 12, 8, (0, ruby_y - 0.003, fore_z + 0.008), (1.0, 0.65, 1.15), material=mat_ruby)
             all_meshes.append(_bind_rigid(patta, arm, "head"))
+            all_meshes.append(_bind_rigid(bezel, arm, "head"))
             all_meshes.append(_bind_rigid(gem, arm, "head"))
         elif role == "king_ceremonial":
             cr_prof = [(fore_rx * 1.12, fore_z - 0.01), (fore_rx * 1.16, fore_z + 0.018), (fore_rx * 0.98, fore_z + 0.065), (fore_rx * 0.72, fore_z + 0.12), (fore_rx * 0.35, fore_z + 0.165), (0.01, fore_z + 0.185)]

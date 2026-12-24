@@ -87,14 +87,16 @@ def measure_stats(wav_path: Path) -> dict:
     }
 
 
-def polish_master_and_ogg(raw_wav: Path, master_wav: Path, out_ogg: Path, eq_filter: str, lp_hz: int = 8500) -> dict:
+def polish_master_and_ogg(raw_wav: Path, master_wav: Path, out_ogg: Path, eq_filter: str, lp_hz: int = 8500, pitch_ratio: float = 1.0) -> dict:
     master_wav.parent.mkdir(parents=True, exist_ok=True)
     out_ogg.parent.mkdir(parents=True, exist_ok=True)
-    af_parts = ["highpass=f=72", f"lowpass=f={lp_hz}"]
+    af_parts = []
+    if abs(pitch_ratio - 1.0) > 0.005:
+        af_parts.append(f"rubberband=pitch={pitch_ratio:.4f}:formant=preserved:pitchq=quality")
+    af_parts.extend(["highpass=f=72", f"lowpass=f={lp_hz}"])
     if eq_filter:
         af_parts.append(eq_filter)
-    # Remove any static hum/silence tails cleanly via subtle silenceremove? Keep natural breathing pauses, normalize EBU R128!
-    af_parts.append("loudnorm=I=-16:TP=-1.5:LRA=8")
+    af_parts.append("loudnorm=I=-15.5:TP=-1.4:LRA=8")
     af = ",".join(af_parts)
     subprocess.run([
         FFMPEG, "-y", "-hide_banner", "-loglevel", "error",
@@ -154,16 +156,17 @@ def main():
                 master_wav = WAV_MASTERS / lang / f"{prefix}_{lid}.wav"
                 raw_wav = WAV_MASTERS / "_raw" / f"{lang}_{prefix}_{lid}.wav"
                 raw_wav.parent.mkdir(parents=True, exist_ok=True)
-                txt = ldata.get(f"text_{lang}", "").strip()
+                txt = ldata.get(f"tts_{lang}", ldata.get(f"text_{lang}", "")).strip()
                 prev = existing.get(lid, {}).get(lang, {})
 
-                expected_eng = "piper_valluvar_v4" if lang == "ta" else "kokoro_en_v4"
+                expected_eng = "piper_valluvar_v6_rb" if lang == "ta" else "kokoro_en_v6_rb"
                 if (not args.force) and out_ogg.exists() and master_wav.exists() and prev.get("engine") == expected_eng and prev.get("status") == "OK":
                     ent[lang] = prev
                     continue
 
                 try:
                     lp_cfg = prof[lang]
+                    pr = float(lp_cfg.get("pitch_ratio", 1.0))
                     if lang == "ta":
                         if piper_voice is None:
                             repo_ta = cfg["models"]["ta"]["repo_id"]
@@ -178,7 +181,7 @@ def main():
                         chunks = [c.audio_int16_bytes for c in piper_voice.synthesize(txt, scfg)]
                         pcm = np.frombuffer(b"".join(chunks), dtype=np.int16).astype(np.float32) / 32768.0
                         sf.write(str(raw_wav), pcm, piper_voice.config.sample_rate)
-                        stats = polish_master_and_ogg(raw_wav, master_wav, out_ogg, lp_cfg.get("eq_filter", ""), lp_hz=8200)
+                        stats = polish_master_and_ogg(raw_wav, master_wav, out_ogg, lp_cfg.get("eq_filter", ""), lp_hz=8400, pitch_ratio=pr)
                     else:
                         if kokoro_en is None:
                             km_en = KModel(repo_id=cfg["models"]["en"]["repo_id"]).to("cpu").eval()
@@ -186,7 +189,7 @@ def main():
                         wavs = [aud.cpu().numpy() if hasattr(aud, "cpu") else np.asarray(aud) for _, _, aud in kokoro_en(txt, voice=lp_cfg["voice_name"], speed=float(lp_cfg.get("speed", 1.0)))]
                         pcm = np.concatenate(wavs).astype(np.float32)
                         sf.write(str(raw_wav), pcm, 24000)
-                        stats = polish_master_and_ogg(raw_wav, master_wav, out_ogg, lp_cfg.get("eq_filter", ""), lp_hz=11500)
+                        stats = polish_master_and_ogg(raw_wav, master_wav, out_ogg, lp_cfg.get("eq_filter", ""), lp_hz=11500, pitch_ratio=pr)
 
                     raw_wav.unlink(missing_ok=True)
                     log(f"  [OK] {lang}/{prefix}_{lid}.ogg ({expected_eng}): dur={stats['duration']}s snr={stats['snr_db']}dB zcr={stats['zcr']} hf={stats['hf_gt5k5']}")

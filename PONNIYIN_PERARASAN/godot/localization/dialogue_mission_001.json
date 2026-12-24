@@ -46,6 +46,8 @@
       "grade": "B",
       "text_ta": "காவிரிப் பாசன நெல் விளைச்சலே சோழப் பேரரசின் நிர்வாகம் மற்றும் கோவில் கட்டுமானங்களுக்கு அடிப்படை வளமாகத் திகழ்ந்தது. (கரை அமைப்பு வரலாற்று மீளுருவாக்கம்.)",
       "text_en": "Wet-rice surplus from Kaveri delta irrigation sustained Chola governance and monumental temples. (This bank layout is a historically informed reconstruction.)",
+      "tts_ta": "காவிரிப் பாசன நெல் விளைச்சலே, சோழப் பேரரசின் நிர்வாகம் மற்றும் கோவில் கட்டுமானங்களுக்கு அடிப்படை வளமாகத் திகழ்ந்தது.",
+      "tts_en": "Wet-rice surplus from Kaveri delta irrigation sustained Chola governance and monumental temples.",
       "voice_path": "res://audio/voices/m001_canal_fact.ogg",
       "duration": 5.8
     },
@@ -55,6 +57,8 @@
       "grade": "A",
       "text_ta": "ராஜராஜ சோழன் I (கி.பி. 985–1014) கட்டிய தஞ்சாவூர் பிரகதீஸ்வரர் கோவில் கி.பி. 1010-இல் கும்பாபிஷேகம் செய்யப்பட்டது. நாகப்பட்டினம் சூடாமணி விஹாரத்திற்கு ஆனைமங்கலம் கிராம வருவாயை வழங்கியதை லெய்டன் செப்பேடுகள் பதிவு செய்கின்றன.",
       "text_en": "Brihadisvara Temple, built by Rajaraja Chola I (985–1014 CE), was consecrated in 1010 CE (25th regnal year). The Larger Leiden Copper Plates record his grant of Anaimangalam revenues to the Buddhist Chudamani Vihara at Nagapattinam.",
+      "tts_ta": "முதலாம் ராஜராஜ சோழன் கட்டிய தஞ்சாவூர் பிரகதீஸ்வரர் ஆலயம், கி.பி. ஆயிரத்துப் பத்தில் கும்பாபிஷேகம் செய்யப்பட்டது. நாகப்பட்டினம் சூடாமணி விஹாரத்திற்கு ஆனைமங்கலம் கிராம வருவாயை வழங்கியதை லெய்டன் செப்பேடுகள் பதிவு செய்கின்றன.",
+      "tts_en": "Brihadisvara Temple, built by Rajaraja Chola the First, was consecrated in ten ten C E. The Larger Leiden Copper Plates record his royal grant of Anaimangalam revenues to the Buddhist Chudamani Vihara at Nagapattinam.",
       "voice_path": "res://audio/voices/m001_stele_fact.ogg",
       "duration": 7.8
     },
@@ -73,6 +77,8 @@
       "grade": "C",
       "text_ta": "காவிரித் தாய் உங்களைக் காப்பாராக! 'காவிரியின் மைந்தன்' பணி நிறைவுற்றது (+100 பொன்). வரலாற்று உண்மை [A], மீளுருவாக்கம் [B], கற்பனை உரையாடல் [C] என்பவை தனித்தனியாகக் குறிப்பிடப்பட்டுள்ளன.",
       "text_en": "May the Kaveri bless the realm! THE SON OF KAVERI complete (+100 Pon). Historical facts [A], reconstructions [B], and fictional dialogue [C] are distinctly labeled.",
+      "tts_ta": "காவிரித் தாய் உங்களைக் காப்பாராக! காவிரியின் மைந்தன் பணி சிறப்பாக நிறைவுற்றது. அரசின் கருவூலத்திலிருந்து நூறு பொன் வழங்கப்பட்டது.",
+      "tts_en": "May the Kaveri bless the realm! Your first mission, The Son of Kaveri, is complete, and one hundred gold pon have been added.",
       "voice_path": "res://audio/voices/m001_elder_complete.ogg",
       "duration": 6.5
     }

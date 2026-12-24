@@ -28,12 +28,37 @@ func _ready() -> void:
 		_anim_player = _find_class(_model_root, "AnimationPlayer") as AnimationPlayer
 		_skel = _find_class(_model_root, "Skeleton3D") as Skeleton3D
 		_jaw_idx = _skel.find_bone("Jaw") if _skel else -1
+		_enhance_npc_materials(_model_root)
 		if _anim_player:
 			for n in _anim_player.get_animation_list():
 				var lo := n.to_lower()
 				if lo == "idle" or lo == "walk" or lo == "speak" or lo == "listen":
 					_anim_player.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 			_play("Idle")
+
+func _enhance_npc_materials(node: Node) -> void:
+	var mi := node as MeshInstance3D
+	if mi and mi.mesh:
+		for si in range(mi.mesh.get_surface_count()):
+			var mat: Material = mi.mesh.surface_get_material(si)
+			if mat is StandardMaterial3D:
+				var smat := mat as StandardMaterial3D
+				var mn: String = smat.resource_name.to_lower()
+				if mn.contains("skinv5"):
+					smat.subsurf_scatter_enabled = true
+					smat.subsurf_scatter_strength = 0.30
+					smat.subsurf_scatter_skin_mode = true
+					smat.roughness = 0.68
+					smat.metallic_specular = 0.32
+				elif mn.contains("eye") or mi.name.to_lower().contains("high-poly"):
+					smat.clearcoat_enabled = true
+					smat.clearcoat = 0.88
+					smat.clearcoat_roughness = 0.05
+				elif mn.contains("veshtiv5") or mn.contains("silkv5"):
+					smat.rim_enabled = true
+					smat.rim = 0.24
+	for c in node.get_children():
+		_enhance_npc_materials(c)
 
 func _find_class(n: Node, cls: String) -> Node:
 	if n.get_class() == cls:
