@@ -1,0 +1,9 @@
+# Development Log — *Ponniyin Perarasan* (பொன்னியின் பேரரசன்)
+
+## 2026-12-24 — Milestone 0.1.0 (Phases 1–11 Initial Prototype)
+- **Phase 1–2 (System Inspection & Reuse):** Re-verified live Windows 11 laptop (`Intel Core 5 210H`, `15.63 GB RAM`, `RTX 4050 6 GB`, `326.33 GB free`). Reused existing zero-cost portable tools (Blender `5.3.1`, Godot `4.8-stable` + templates, Python `3.12.10`, Git `2.56.1`, OpenJDK `17.0.21.1+2`, Android SDK `35`/`36.1.0`). Checked Windows TTS voices (`David`, `Zira` en-US only — no local Tamil voice installed).
+- **Phase 3–4 (CLI Automation):** Verified Blender headless `bpy` execution (`1.51s`) and Godot 4.8 headless import & test execution.
+- **Phase 5 (Structure & Historical Research):** Created complete `PONNIYIN_PERARASAN/` directory layout alongside preserved `OPEN_WORLD_GAME/`. Compiled primary-source dossiers (`SII Vol. II`, Larger Leiden Plates, Tiruvalangadu Plates, Kaveri delta, Nagapattinam Chudamani Vihara, northern Sri Lanka 993 CE) with explicit **`[A]`/`[B]`/`[C]` evidence grading**.
+- **Phase 6 (Blender Chola Village):** Built `build_chola_village.py`, generated `rajaraja_chola.glb` (with `Idle`/`Walk`/`Run`/`Jump`/`Slash`), `chola_house_thinnai.glb`, `chola_inscription_stele.glb`, `training_post.glb`, `oil_lamp_vilakku.glb`, and master scene `thanjavur_village_scene.blend`.
+- **Phase 7–9 (Godot 4.8 Prototype & MISSION 001):** Built standalone self-contained project with `RajarajaPlayer.gd` (movement + sword slash combo), `TrainingPost.gd`, `CholaVillageWorld.gd`, `SubtitleManager.gd` (bilingual Tamil/English subtitles + `[A]`/`[B]`/`[C]` badges + `.ogg` voice slots), Tamil-first HUD, pause menu (with subtitle mode toggle), Android touch controls, and Save/Load. Completed **MISSION 001: காவிரியின் மைந்தன்** end-to-end in automated testing (`PP_TEST_EXIT=0`).
+- **Phase 10–11 (Builds):** Exported `PonniyinPerarasan.exe` and signed `PonniyinPerarasan.apk`.

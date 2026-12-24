@@ -1,0 +1,26 @@
+extends Node3D
+## Interactive timber sparring post for basic sword combat practice in Mission 001.
+
+var _shake_timer: float = 0.0
+var _base_rot := Vector3.ZERO
+var hit_count: int = 0
+
+func _ready() -> void:
+	add_to_group("combat_target")
+	_base_rot = rotation
+	var packed := load("res://assets/models/training_post.glb") as PackedScene
+	if packed:
+		add_child(packed.instantiate())
+
+func on_hit() -> void:
+	hit_count += 1
+	_shake_timer = 0.32
+	GameState.register_training_hit()
+	GameState.toast_requested.emit("வாள் தாக்கம்! / Strike #%d" % hit_count)
+
+func _process(delta: float) -> void:
+	if _shake_timer > 0.0:
+		_shake_timer -= delta
+		rotation.z = _base_rot.z + sin(_shake_timer * 48.0) * 0.22 * (_shake_timer / 0.32)
+	else:
+		rotation.z = _base_rot.z

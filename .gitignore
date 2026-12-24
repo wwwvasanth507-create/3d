@@ -2,6 +2,9 @@
 OPEN_WORLD_GAME/godot/.godot/
 OPEN_WORLD_GAME/godot/android/build/build/
 OPEN_WORLD_GAME/godot/android/.build_version
+PONNIYIN_PERARASAN/godot/.godot/
+PONNIYIN_PERARASAN/godot/android/build/build/
+PONNIYIN_PERARASAN/godot/android/.build_version
 
 # Blender backup files
 *.blend1
@@ -16,6 +19,12 @@ OPEN_WORLD_GAME/builds/android/*.apk
 OPEN_WORLD_GAME/builds/android/*.aab
 OPEN_WORLD_GAME/builds/android/*.idsig
 OPEN_WORLD_GAME/backups/*.zip
+PONNIYIN_PERARASAN/builds/windows/*.exe
+PONNIYIN_PERARASAN/builds/windows/*.pck
+PONNIYIN_PERARASAN/builds/android/*.apk
+PONNIYIN_PERARASAN/builds/android/*.aab
+PONNIYIN_PERARASAN/builds/android/*.idsig
+PONNIYIN_PERARASAN/backups/*.zip
 
 # Secrets & keystores (NEVER commit credentials or signing keys)
 *.keystore
