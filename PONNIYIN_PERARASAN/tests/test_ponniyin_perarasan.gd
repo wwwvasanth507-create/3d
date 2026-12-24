@@ -33,11 +33,11 @@ func _physics_process(_delta: float) -> bool:
 		var sub := root.get_node("SubtitleManager")
 		var player := _main.get_node_or_null("RajarajaPlayer") as CharacterBody3D
 
-		# 1. Audio Buses
-		for bname in ["Master", "Music", "Dialogue", "SFX", "Ambience", "UI"]:
+		# 1. Audio Buses (V4 7-bus layout)
+		for bname in ["Master", "Dialogue", "Music", "Ambience", "Footsteps", "Combat", "UI"]:
 			if AudioServer.get_bus_index(bname) < 0:
 				_fail("Missing AudioBus: " + bname)
-		print("[PP V3 OK] All 6 AudioBuses present (Master, Music, Dialogue, SFX, Ambience, UI)")
+		print("[PP V4 OK] All 7 AudioBuses present (Master, Dialogue, Music, Ambience, Footsteps, Combat, UI)")
 
 		# 2. All 16 AI-generated voice OGGs (8 ta + 8 en)
 		var ids := ["veerapandi_1", "rajaraja_1", "veerapandi_2", "villager_concern", "canal_fact", "stele_fact", "training_done", "elder_complete"]
@@ -53,21 +53,37 @@ func _physics_process(_delta: float) -> bool:
 						_fail("Invalid/empty voice stream: " + vp)
 					else:
 						ok_voices += 1
-		print("[PP V3 OK] Decoded %d/16 AI voice OGG files (ta + en)" % ok_voices)
+		print("[PP V4 OK] Decoded %d/16 AI voice OGG files (ta + en)" % ok_voices)
 
-		# 3. SFX, Ambience, Music checks
+		# 3. 4-Surface Foley, Ambience & Epic Orchestral Music checks
+		for surf: String in ["dirt", "stone", "grass", "wood"]:
+			for vi in range(1, 5):
+				var fp: String = "res://audio/sfx/step_%s_%d.ogg" % [surf, vi]
+				if not ResourceLoader.exists(fp):
+					_fail("Missing footstep variation: " + fp)
 		for rel: String in [
-			"sfx/step_dirt_1.ogg", "sfx/step_stone_1.ogg", "sfx/step_wood_1.ogg",
-			"sfx/sword_draw.ogg", "sfx/sword_swing.ogg", "sfx/sword_impact_wood.ogg",
-			"sfx/shield_block.ogg", "sfx/ui_click.ogg", "sfx/mission_update.ogg",
+			"sfx/sword_draw.ogg", "sfx/sword_swing.ogg", "sfx/sword_impact_wood.ogg", "sfx/sword_metal_clash.ogg",
+			"sfx/shield_block.ogg", "sfx/cloth_rustle.ogg", "sfx/jewellery_clink.ogg", "sfx/ui_click.ogg", "sfx/mission_update.ogg",
 			"ambience/village_day.ogg", "ambience/kaveri_river.ogg", "ambience/temple_sacred.ogg",
 			"ambience/night_ambience.ogg", "ambience/cart_creak.ogg",
-			"music/village_exploration.ogg", "music/story_emotional.ogg", "music/night_music.ogg",
+			"music/main_menu.ogg", "music/raja_main_theme.ogg", "music/royal_entry.ogg", "music/training_combat.ogg",
+			"music/village_exploration.ogg", "music/story_emotional.ogg", "music/temple_env.ogg",
+			"music/night_music.ogg", "music/mission_complete.ogg", "music/mission_failed.ogg",
 		]:
 			var p: String = "res://audio/" + rel
 			if not ResourceLoader.exists(p):
 				_fail("Missing audio asset: " + p)
-		print("[PP V3 OK] Core SFX, Ambience & Original Music OGGs verified")
+		print("[PP V4 OK] 16 Footstep variations, Combat SFX, Ambience & 10 Epic Orchestral Scores verified")
+
+		# 3b. Verify all 5 Time Presets
+		var qm := root.get_node("QualityManager")
+		for tp: String in ["Early Morning", "Bright Daytime", "Golden Evening", "Sunset", "Night"]:
+			if not qm.TIME_PRESETS.has(tp):
+				_fail("Missing V4 Time Preset: " + tp)
+		qm.apply_time_preset("Sunset")
+		if qm.current_time_preset != "Sunset":
+			_fail("Sunset time preset failed to apply")
+		qm.apply_time_preset("Golden Evening")
 
 		# 4. Jaw bone & 21 Rajaraja animations
 		if player == null:

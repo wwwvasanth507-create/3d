@@ -4,10 +4,10 @@ signal preset_changed(name_str: String)
 signal time_preset_changed(name_str: String)
 
 const PRESETS := ["HIGH", "MEDIUM", "LOW"]
-const TIME_PRESETS := ["Early Morning", "Bright Daytime", "Late Afternoon", "Golden Evening", "Night"]
+const TIME_PRESETS := ["Early Morning", "Bright Daytime", "Golden Evening", "Sunset", "Night"]
 
 var current_preset: String = "HIGH"
-var current_time_preset: String = "Late Afternoon" # Natural, cinematic, NO heavy orange wash!
+var current_time_preset: String = "Golden Evening" # Natural, cinematic, balanced warmth & cool sky fill!
 var world_env: WorldEnvironment = null
 var sun_light: DirectionalLight3D = null
 var sky_mat: ShaderMaterial = null
@@ -114,32 +114,32 @@ func apply_time_preset(tp: String) -> void:
 				sky_mat.set_shader_parameter("sky_horizon_color", Color(0.74, 0.82, 0.90))
 				sky_mat.set_shader_parameter("sun_color", Color(1.0, 0.97, 0.88))
 			lamps_e = 0.4
-		"Late Afternoon":
-			sun_light.rotation_degrees = Vector3(-32.0, -48.0, 0.0)
-			sun_light.light_color = Color(1.0, 0.93, 0.82)
-			sun_light.light_energy = 1.34
-			env.ambient_light_energy = 0.52
-			env.tonemap_exposure = 0.88
-			env.fog_light_color = Color(0.76, 0.79, 0.82)
-			env.fog_density = 0.0019
-			if sky_mat:
-				sky_mat.set_shader_parameter("sky_top_color", Color(0.16, 0.36, 0.68))
-				sky_mat.set_shader_parameter("sky_horizon_color", Color(0.80, 0.79, 0.76))
-				sky_mat.set_shader_parameter("sun_color", Color(1.0, 0.92, 0.78))
-			lamps_e = 1.8
 		"Golden Evening":
-			sun_light.rotation_degrees = Vector3(-16.0, -58.0, 0.0)
-			sun_light.light_color = Color(1.0, 0.82, 0.58)
-			sun_light.light_energy = 1.30
-			env.ambient_light_energy = 0.44
+			sun_light.rotation_degrees = Vector3(-18.0, -54.0, 0.0)
+			sun_light.light_color = Color(1.0, 0.86, 0.66)
+			sun_light.light_energy = 1.32
+			env.ambient_light_energy = 0.48
 			env.tonemap_exposure = 0.88
-			env.fog_light_color = Color(0.76, 0.66, 0.56)
-			env.fog_density = 0.0028
+			env.fog_light_color = Color(0.75, 0.70, 0.64)
+			env.fog_density = 0.0024
 			if sky_mat:
-				sky_mat.set_shader_parameter("sky_top_color", Color(0.15, 0.25, 0.52))
-				sky_mat.set_shader_parameter("sky_horizon_color", Color(0.86, 0.66, 0.48))
-				sky_mat.set_shader_parameter("sun_color", Color(1.0, 0.84, 0.56))
-			lamps_e = 4.2
+				sky_mat.set_shader_parameter("sky_top_color", Color(0.15, 0.28, 0.56))
+				sky_mat.set_shader_parameter("sky_horizon_color", Color(0.84, 0.72, 0.58))
+				sky_mat.set_shader_parameter("sun_color", Color(1.0, 0.88, 0.64))
+			lamps_e = 3.4
+		"Sunset":
+			sun_light.rotation_degrees = Vector3(-9.5, -66.0, 0.0)
+			sun_light.light_color = Color(1.0, 0.74, 0.48)
+			sun_light.light_energy = 1.24
+			env.ambient_light_energy = 0.40
+			env.tonemap_exposure = 0.90
+			env.fog_light_color = Color(0.74, 0.58, 0.48)
+			env.fog_density = 0.0029
+			if sky_mat:
+				sky_mat.set_shader_parameter("sky_top_color", Color(0.13, 0.21, 0.44))
+				sky_mat.set_shader_parameter("sky_horizon_color", Color(0.86, 0.55, 0.39))
+				sky_mat.set_shader_parameter("sun_color", Color(1.0, 0.78, 0.46))
+			lamps_e = 4.8
 		"Night":
 			sun_light.rotation_degrees = Vector3(-42.0, 40.0, 0.0)
 			sun_light.light_color = Color(0.42, 0.54, 0.82)

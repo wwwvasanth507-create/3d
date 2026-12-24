@@ -1,37 +1,28 @@
-# SOUND DESIGN REPORT — பொன்னியின் பேரரசன் V3
+# Sound Design Report — Phase 4 (`0.4.0`)
 
-**Date:** 2026-12-24  
-**Generator:** `tools/generate_sfx_and_music.py` (`scipy` + `numpy` + `imageio-ffmpeg`, 24 kHz OGG Vorbis, **100% original / ₹0 cost / zero copyrighted movie audio**)  
-**Runtime Mixer:** `godot/audio/AudioManager.gd` + `godot/audio/default_bus_layout.tres`
+**Project:** பொன்னியின் பேரரசன் — *The Emperor of the Cholas*  
+**Foley Generator:** `tools/generate_v4_foley.py` (44.1 kHz sculpted synthesis -> OGG Vorbis)  
+**Runtime Mixer:** `godot/audio/default_bus_layout.tres` + `godot/audio/AudioManager.gd` + `godot/ui/AudioSettingsMenu.gd`
 
-## 1. Six-Bus Mixing Architecture (`default_bus_layout.tres`)
+---
 
-| Bus | Send | Default Gain | Purpose & Dynamic Behavior |
-|---|---|---:|---|
-| `Master` | Output | `0.90` (`-0.9 dB`) | Final output, global mute toggle |
-| `Music` | `Master` | `0.50` (`-6.0 dB`) | Original modal score; **smoothly ducks `-11 dB` during spoken dialogue** |
-| `Dialogue` | `Master` | `1.00` (`0.0 dB`) | AI Tamil/English voice tracks; drives live `Jaw` lip-sync envelope |
-| `SFX` | `Master` | `0.85` (`-1.4 dB`) | 6-voice pooled footsteps, weapons, cloth, impacts |
-| `Ambience` | `Master` | `0.65` (`-3.7 dB`) | Village/night loops + 3D world emitters; **ducks `-5 dB` during dialogue** |
-| `UI` | `Master` | `0.72` (`-2.9 dB`) | Warm bronze-bell menu, interact, save, error, mission chimes |
+## 1. 7-Bus Audio Mixer Architecture
+| Bus Index | Bus Name | Default Gain (lin) | Role & Ducking |
+|---:|---|---:|---|
+| 0 | `Master` | 0.90 | Final studio limiter / Mute toggle |
+| 1 | `Dialogue` | 1.00 | Tamil & English AI voices + peak bus energy feed for real-time `Jaw` lip-sync |
+| 2 | `Music` | 0.55 | FluidSynth orchestral themes; ducks **-11.0 dB** during dialogue |
+| 3 | `Ambience` | 0.65 | Village day/night loops + 3D inverse-distance Kaveri river, temple bells, market, rolling cart; ducks **-5.0 dB** during dialogue |
+| 4 | `Footsteps` | 0.85 | Animation stride-synced 4-surface footsteps (`dirt`, `stone`, `grass`, `wood`), silk rustle, ornament clink |
+| 5 | `Combat` | 0.88 | Sword draw, swing whoosh, wood training post impact, Ukku metal clash, shield block, hurt |
+| 6 | `UI` | 0.72 | Click, menu open/close, interact chime, save confirmation, mission cues |
 
-## 2. Complete Generated Audio Asset Suite (50 OGG Files Total)
+## 2. Animation-Synced 4-Surface Non-Repetitive Footsteps
+In `RajarajaPlayer.gd`:
+- `_detect_surface()` classifies player coordinates continuously across **4 distinct surfaces**: `stone` (temple plaza & *padithurai* steps), `wood` (veranda *thinnai* platforms & market planks), `grass` (village grassy verges `|x| > 5.4 m`), and `dirt` (central compacted royal avenue).
+- Instead of V3's blind delta timer, `_physics_process()` tracks normalized playback phase (`_anim_player.current_animation_position / current_animation_length`) inside `Walk` and `Run`, triggering footsteps right at heel-strike phases **0.25 and 0.75**.
+- `AudioManager.play_footstep()` avoids repeating the previous clip index while choosing randomly among **4 distinct acoustic variations (`_1.._4`)** per surface (16 footstep OGGs total) with subtle pitch variation (`±8%`).
 
-- **AI Dialogue (`godot/audio/voices/{ta,en}/`, 16 files):** 8 Tamil + 8 English (see `VOICE_GENERATION_REPORT.md`).
-- **SFX (`godot/audio/sfx/`, 20 files):**
-  - Surface-aware footsteps (`step_dirt_1/2.ogg`, `step_stone_1/2.ogg`, `step_wood_1/2.ogg`)
-  - Combat/motion (`cloth_rustle.ogg`, `sword_draw.ogg`, `sword_swing.ogg`, `sword_impact_wood.ogg`, `shield_block.ogg`, `hit_react.ogg`)
-  - UI/Mission (`ui_click.ogg`, `ui_open.ogg`, `ui_close.ogg`, `interact_chime.ogg`, `ui_save.ogg`, `ui_error.ogg`, `mission_update.ogg`, `mission_complete_sfx.ogg`)
-- **Ambience Loops (`godot/audio/ambience/`, 6 seamless crossfaded files):**
-  - Global: `village_day.ogg` (birds + breeze), `night_ambience.ogg` (crickets + cool air)
-  - **3D Positional (`AudioStreamPlayer3D`):** `kaveri_river.ogg` (canal bank), `temple_sacred.ogg` (*Rajarajan Tiruvasal* distant bronze bell), `market_murmur.ogg` (market stalls), `cart_creak.ogg` (attached to `MovingBullockCart`!)
-- **Original Modal Soundtrack (`godot/audio/music/`, 8 seamless looping files):**
-  - Inspired by South Indian *Mohanam* (pentatonic luminous) and *Mayamalavagowla* (temple/epic modal) scales using procedural plucked *veena*-like harmonics, *tanpura* drone, and soft *mridangam*-inspired rhythmic pulse:
-    `main_menu.ogg`, `village_exploration.ogg`, `kaveri_peace.ogg`, `temple_env.ogg`, `training_combat.ogg`, `story_emotional.ogg` (plays automatically during Captain Veerapandi conversation cinematic!), `mission_complete.ogg`, `night_music.ogg`.
-  - **Honest Note:** Original procedural arrangements — NOT copyrighted film scores and NOT claimed to be authentic surviving 11th-century Chola recordings.
-
-## 3. Lip-Sync & Conversation Animations
-
-- Every V3 character rig contains a dedicated **`Jaw` child bone** under `Head` binding lower lip & chin beard geometry.
-- `CinematicDirector.gd` assigns `"speak"` / `"listen"` roles per shot (`Speak` and `Listen` looped actions), synchronizing exact camera shot duration to the decoded audio stream length (`get_voice_duration(line_id) + 0.55 s`).
-- Live audio peak energy (`AudioServer.get_bus_peak_volume_left_db("Dialogue")`) smoothly drives `Jaw` bone rotation (`0.0..0.28 rad`) in real time while the character speaks.
+## 3. Foley & 3D World Soundscapes
+- **Sword & Martial SFX:** Layered metallic scrape `sword_draw.ogg`, aerodynamic `sword_swing.ogg`, resonant `sword_impact_wood.ogg`, ringing crucible-steel `sword_metal_clash.ogg`, heavy `shield_block.ogg`, `cloth_rustle.ogg`, `jewellery_clink.ogg`, `breathing_idle.ogg`, `hurt.ogg`.
+- **3D Positional Emitters (`CholaVillageWorld.gd`):** River water along Kaveri shoreline (`44 m` range), sacred temple bell ambience at Rajarajan Tiruvasal (`48 m` range), village market murmur (`26 m` range), and moving bullock cart wooden axle creak (`22 m` range) attached directly to `MovingBullockCart`.

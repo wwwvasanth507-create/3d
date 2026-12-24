@@ -1,8 +1,8 @@
 {
-  "schema_version": 1,
-  "generated_at": "2026-12-24T08:41:05.881640",
+  "schema_version": 2,
+  "generated_at": "2026-12-24T09:15:45.600900",
   "models": {
-    "ta": "ragunath-ravi/Kokoro-82M-Tamil",
+    "ta": "Jeyaram-K/piper-tamil-voices (ValluvarNeural)",
     "en": "hexgrad/Kokoro-82M"
   },
   "license": "Apache 2.0",
@@ -13,38 +13,49 @@
       "ta": {
         "res_path": "res://audio/voices/ta/m001_veerapandi_1.ogg",
         "file": "godot/audio/voices/ta/m001_veerapandi_1.ogg",
+        "engine": "piper_valluvar_v4",
         "text": "அரசே, காவிரிக் கரையோரத்தில் சில சிக்கல்கள் இருப்பதாக ஊர்மக்கள் தெரிவிக்கின்றனர். அவர்களின் குறைகளை நேரில் கேட்டறிய வேண்டுகிறேன்.",
         "speaker_profile": {
-          "voice_file": "voices/ta_male.pt",
-          "speed": 1.03,
-          "pitch_semitones": -0.2,
-          "eq_filter": "treble=g=2:f=3200,bass=g=1.5:f=180"
+          "length_scale": 0.98,
+          "noise_scale": 0.52,
+          "noise_w_scale": 0.72,
+          "eq_filter": "bass=g=1.5:f=170,equalizer=f=2400:width_type=q:width=1.4:g=1.8,treble=g=-1.5:f=5500"
         },
         "status": "OK",
-        "duration": 8.118,
-        "sample_rate": 24000,
-        "rms": 0.2079,
-        "peak": 0.931,
+        "duration": 8.069,
+        "sample_rate": 44100,
+        "rms": 0.1566,
+        "noise_rms": 0.00955,
+        "snr_db": 24.3,
+        "zcr": 0.0396,
+        "hf_gt5k5": 0.001,
+        "peak": 0.8624,
         "clip_pct": 0.0,
-        "ogg_bytes": 61934
+        "master_wav": "tools/_wav_masters/ta/m001_veerapandi_1.wav",
+        "ogg_bytes": 84505
       },
       "en": {
         "res_path": "res://audio/voices/en/m001_veerapandi_1.ogg",
         "file": "godot/audio/voices/en/m001_veerapandi_1.ogg",
+        "engine": "kokoro_en_v4",
         "text": "My King, the villagers report difficulties along the Kaveri banks. I request that you hear their concerns directly.",
         "speaker_profile": {
           "voice_name": "bm_daniel",
           "speed": 1.0,
-          "pitch_semitones": 0.0,
           "eq_filter": "treble=g=1.5:f=3000"
         },
         "status": "OK",
-        "duration": 7.725,
-        "sample_rate": 24000,
-        "rms": 0.1436,
-        "peak": 0.9657,
+        "duration": 6.95,
+        "sample_rate": 44100,
+        "rms": 0.1498,
+        "noise_rms": 0.00942,
+        "snr_db": 24.0,
+        "zcr": 0.0554,
+        "hf_gt5k5": 0.0097,
+        "peak": 0.8552,
         "clip_pct": 0.0,
-        "ogg_bytes": 56641
+        "master_wav": "tools/_wav_masters/en/m001_veerapandi_1.wav",
+        "ogg_bytes": 73085
       }
     },
     "rajaraja_1": {
@@ -53,38 +64,49 @@
       "ta": {
         "res_path": "res://audio/voices/ta/m001_rajaraja_1.ogg",
         "file": "godot/audio/voices/ta/m001_rajaraja_1.ogg",
+        "engine": "piper_valluvar_v4",
         "text": "மக்களின் வாழ்வும் நாட்டின் வளமும் ஒன்றோடொன்று இணைந்தவை. முதலில் அவர்களின் நிலையை அறிந்து கொள்வோம்.",
         "speaker_profile": {
-          "voice_file": "voices/ta_male.pt",
-          "speed": 0.94,
-          "pitch_semitones": -1.8,
-          "eq_filter": "bass=g=4:f=140,treble=g=-1:f=4500"
+          "length_scale": 1.12,
+          "noise_scale": 0.48,
+          "noise_w_scale": 0.68,
+          "eq_filter": "bass=g=4.0:f=135,equalizer=f=320:width_type=q:width=1.2:g=-1.5,treble=g=-1.8:f=5200"
         },
         "status": "OK",
-        "duration": 7.135,
-        "sample_rate": 24000,
-        "rms": 0.1876,
-        "peak": 0.9045,
+        "duration": 6.49,
+        "sample_rate": 44100,
+        "rms": 0.173,
+        "noise_rms": 0.00922,
+        "snr_db": 25.5,
+        "zcr": 0.0237,
+        "hf_gt5k5": 0.0002,
+        "peak": 0.8717,
         "clip_pct": 0.0,
-        "ogg_bytes": 55272
+        "master_wav": "tools/_wav_masters/ta/m001_rajaraja_1.wav",
+        "ogg_bytes": 66315
       },
       "en": {
         "res_path": "res://audio/voices/en/m001_rajaraja_1.ogg",
         "file": "godot/audio/voices/en/m001_rajaraja_1.ogg",
+        "engine": "kokoro_en_v4",
         "text": "The well-being of the people and the prosperity of the kingdom are inseparable. Let us first learn their condition.",
         "speaker_profile": {
           "voice_name": "bm_george",
           "speed": 0.93,
-          "pitch_semitones": -0.6,
           "eq_filter": "bass=g=2.5:f=130"
         },
         "status": "OK",
-        "duration": 8.66,
-        "sample_rate": 24000,
-        "rms": 0.1673,
-        "peak": 0.9616,
+        "duration": 7.875,
+        "sample_rate": 44100,
+        "rms": 0.1596,
+        "noise_rms": 0.00818,
+        "snr_db": 25.8,
+        "zcr": 0.0501,
+        "hf_gt5k5": 0.0113,
+        "peak": 0.8421,
         "clip_pct": 0.0,
-        "ogg_bytes": 57492
+        "master_wav": "tools/_wav_masters/en/m001_rajaraja_1.wav",
+        "ogg_bytes": 79730
       }
     },
     "veerapandi_2": {
@@ -93,38 +115,49 @@
       "ta": {
         "res_path": "res://audio/voices/ta/m001_veerapandi_2.ogg",
         "file": "godot/audio/voices/ta/m001_veerapandi_2.ogg",
+        "engine": "piper_valluvar_v4",
         "text": "அரசே, வழிகாட்டுகிறேன். ஊர்மக்களிடம் பேசுவதற்கு அவர்கள் காத்திருக்கிறார்கள்.",
         "speaker_profile": {
-          "voice_file": "voices/ta_male.pt",
-          "speed": 1.03,
-          "pitch_semitones": -0.2,
-          "eq_filter": "treble=g=2:f=3200,bass=g=1.5:f=180"
+          "length_scale": 0.98,
+          "noise_scale": 0.52,
+          "noise_w_scale": 0.72,
+          "eq_filter": "bass=g=1.5:f=170,equalizer=f=2400:width_type=q:width=1.4:g=1.8,treble=g=-1.5:f=5500"
         },
         "status": "OK",
-        "duration": 5.642,
-        "sample_rate": 24000,
-        "rms": 0.1866,
-        "peak": 0.9378,
+        "duration": 5.062,
+        "sample_rate": 44100,
+        "rms": 0.1581,
+        "noise_rms": 0.00895,
+        "snr_db": 24.9,
+        "zcr": 0.0364,
+        "hf_gt5k5": 0.001,
+        "peak": 0.8543,
         "clip_pct": 0.0,
-        "ogg_bytes": 44139
+        "master_wav": "tools/_wav_masters/ta/m001_veerapandi_2.wav",
+        "ogg_bytes": 57226
       },
       "en": {
         "res_path": "res://audio/voices/en/m001_veerapandi_2.ogg",
         "file": "godot/audio/voices/en/m001_veerapandi_2.ogg",
+        "engine": "kokoro_en_v4",
         "text": "I shall lead the way, My King. The villagers are waiting to speak with you.",
         "speaker_profile": {
           "voice_name": "bm_daniel",
           "speed": 1.0,
-          "pitch_semitones": 0.0,
           "eq_filter": "treble=g=1.5:f=3000"
         },
         "status": "OK",
-        "duration": 5.325,
-        "sample_rate": 24000,
-        "rms": 0.1279,
-        "peak": 0.969,
+        "duration": 4.225,
+        "sample_rate": 44100,
+        "rms": 0.1409,
+        "noise_rms": 0.00902,
+        "snr_db": 23.9,
+        "zcr": 0.0526,
+        "hf_gt5k5": 0.0103,
+        "peak": 0.8585,
         "clip_pct": 0.0,
-        "ogg_bytes": 38812
+        "master_wav": "tools/_wav_masters/en/m001_veerapandi_2.wav",
+        "ogg_bytes": 45036
       }
     },
     "villager_concern": {
@@ -133,38 +166,49 @@
       "ta": {
         "res_path": "res://audio/voices/ta/m001_villager_concern.ogg",
         "file": "godot/audio/voices/ta/m001_villager_concern.ogg",
+        "engine": "piper_valluvar_v4",
         "text": "வணக்கம் அரசே! காவிரி வாய்க்கால் மதகைச் சீரமைத்தால் இந்தப் பருவ நெல் விளைச்சல் நன்றாக இருக்கும்.",
         "speaker_profile": {
-          "voice_file": "voices/ta_male.pt",
-          "speed": 1.01,
-          "pitch_semitones": 1.3,
-          "eq_filter": "treble=g=1.5:f=2600"
+          "length_scale": 0.94,
+          "noise_scale": 0.55,
+          "noise_w_scale": 0.74,
+          "eq_filter": "equalizer=f=1800:width_type=q:width=1.2:g=2.2,treble=g=-1.2:f=5400"
         },
         "status": "OK",
-        "duration": 6.685,
-        "sample_rate": 24000,
-        "rms": 0.2035,
-        "peak": 0.9234,
+        "duration": 6.014,
+        "sample_rate": 44100,
+        "rms": 0.1461,
+        "noise_rms": 0.00957,
+        "snr_db": 23.7,
+        "zcr": 0.0384,
+        "hf_gt5k5": 0.0013,
+        "peak": 0.8507,
         "clip_pct": 0.0,
-        "ogg_bytes": 51600
+        "master_wav": "tools/_wav_masters/ta/m001_villager_concern.wav",
+        "ogg_bytes": 63832
       },
       "en": {
         "res_path": "res://audio/voices/en/m001_villager_concern.ogg",
         "file": "godot/audio/voices/en/m001_villager_concern.ogg",
+        "engine": "kokoro_en_v4",
         "text": "Vanakkam, My King! Repairing the Kaveri channel sluice will safeguard this season's paddy harvest.",
         "speaker_profile": {
           "voice_name": "am_eric",
           "speed": 1.02,
-          "pitch_semitones": 0.6,
           "eq_filter": ""
         },
         "status": "OK",
-        "duration": 6.484,
-        "sample_rate": 24000,
-        "rms": 0.1689,
-        "peak": 0.961,
+        "duration": 5.725,
+        "sample_rate": 44100,
+        "rms": 0.145,
+        "noise_rms": 0.00885,
+        "snr_db": 24.3,
+        "zcr": 0.0544,
+        "hf_gt5k5": 0.0029,
+        "peak": 0.8371,
         "clip_pct": 0.0,
-        "ogg_bytes": 43263
+        "master_wav": "tools/_wav_masters/en/m001_villager_concern.wav",
+        "ogg_bytes": 56438
       }
     },
     "canal_fact": {
@@ -173,38 +217,49 @@
       "ta": {
         "res_path": "res://audio/voices/ta/m001_canal_fact.ogg",
         "file": "godot/audio/voices/ta/m001_canal_fact.ogg",
+        "engine": "piper_valluvar_v4",
         "text": "காவிரிப் பாசன நெல் விளைச்சலே சோழப் பேரரசின் நிர்வாகம் மற்றும் கோவில் கட்டுமானங்களுக்கு அடிப்படை வளமாகத் திகழ்ந்தது. (கரை அமைப்பு வரலாற்று மீளுருவாக்கம்.)",
         "speaker_profile": {
-          "voice_file": "voices/ta_male.pt",
-          "speed": 0.93,
-          "pitch_semitones": 0.2,
-          "eq_filter": "treble=g=1.2:f=3600"
+          "length_scale": 1.03,
+          "noise_scale": 0.46,
+          "noise_w_scale": 0.66,
+          "eq_filter": "bass=g=1.2:f=150,treble=g=-1.2:f=5600"
         },
         "status": "OK",
-        "duration": 10.514,
-        "sample_rate": 24000,
-        "rms": 0.2051,
-        "peak": 0.9282,
+        "duration": 9.88,
+        "sample_rate": 44100,
+        "rms": 0.1694,
+        "noise_rms": 0.01005,
+        "snr_db": 24.5,
+        "zcr": 0.0359,
+        "hf_gt5k5": 0.0009,
+        "peak": 0.8647,
         "clip_pct": 0.0,
-        "ogg_bytes": 79011
+        "master_wav": "tools/_wav_masters/ta/m001_canal_fact.wav",
+        "ogg_bytes": 105415
       },
       "en": {
         "res_path": "res://audio/voices/en/m001_canal_fact.ogg",
         "file": "godot/audio/voices/en/m001_canal_fact.ogg",
+        "engine": "kokoro_en_v4",
         "text": "Wet-rice surplus from Kaveri delta irrigation sustained Chola governance and monumental temples. (This bank layout is a historically informed reconstruction.)",
         "speaker_profile": {
           "voice_name": "bm_lewis",
           "speed": 0.94,
-          "pitch_semitones": 0.0,
           "eq_filter": ""
         },
         "status": "OK",
-        "duration": 12.925,
-        "sample_rate": 24000,
-        "rms": 0.1044,
-        "peak": 0.9677,
+        "duration": 12.3,
+        "sample_rate": 44100,
+        "rms": 0.1291,
+        "noise_rms": 0.00941,
+        "snr_db": 22.7,
+        "zcr": 0.0644,
+        "hf_gt5k5": 0.0102,
+        "peak": 0.8571,
         "clip_pct": 0.0,
-        "ogg_bytes": 102378
+        "master_wav": "tools/_wav_masters/en/m001_canal_fact.wav",
+        "ogg_bytes": 130581
       }
     },
     "stele_fact": {
@@ -213,38 +268,49 @@
       "ta": {
         "res_path": "res://audio/voices/ta/m001_stele_fact.ogg",
         "file": "godot/audio/voices/ta/m001_stele_fact.ogg",
+        "engine": "piper_valluvar_v4",
         "text": "ராஜராஜ சோழன் I (கி.பி. 985–1014) கட்டிய தஞ்சாவூர் பிரகதீஸ்வரர் கோவில் கி.பி. 1010-இல் கும்பாபிஷேகம் செய்யப்பட்டது. நாகப்பட்டினம் சூடாமணி விஹாரத்திற்கு ஆனைமங்கலம் கிராம வருவாயை வழங்கியதை லெய்டன் செப்பேடுகள் பதிவு செய்கின்றன.",
         "speaker_profile": {
-          "voice_file": "voices/ta_male.pt",
-          "speed": 0.93,
-          "pitch_semitones": 0.2,
-          "eq_filter": "treble=g=1.2:f=3600"
+          "length_scale": 1.03,
+          "noise_scale": 0.46,
+          "noise_w_scale": 0.66,
+          "eq_filter": "bass=g=1.2:f=150,treble=g=-1.2:f=5600"
         },
         "status": "OK",
-        "duration": 18.033,
-        "sample_rate": 24000,
-        "rms": 0.2217,
-        "peak": 0.9246,
+        "duration": 18.855,
+        "sample_rate": 44100,
+        "rms": 0.158,
+        "noise_rms": 0.00951,
+        "snr_db": 24.4,
+        "zcr": 0.0373,
+        "hf_gt5k5": 0.0009,
+        "peak": 0.858,
         "clip_pct": 0.0,
-        "ogg_bytes": 132882
+        "master_wav": "tools/_wav_masters/ta/m001_stele_fact.wav",
+        "ogg_bytes": 192409
       },
       "en": {
         "res_path": "res://audio/voices/en/m001_stele_fact.ogg",
         "file": "godot/audio/voices/en/m001_stele_fact.ogg",
+        "engine": "kokoro_en_v4",
         "text": "Brihadisvara Temple, built by Rajaraja Chola I (985–1014 CE), was consecrated in 1010 CE (25th regnal year). The Larger Leiden Copper Plates record his grant of Anaimangalam revenues to the Buddhist Chudamani Vihara at Nagapattinam.",
         "speaker_profile": {
           "voice_name": "bm_lewis",
           "speed": 0.94,
-          "pitch_semitones": 0.0,
           "eq_filter": ""
         },
         "status": "OK",
-        "duration": 22.875,
-        "sample_rate": 24000,
-        "rms": 0.1178,
-        "peak": 0.9679,
+        "duration": 21.975,
+        "sample_rate": 44100,
+        "rms": 0.1285,
+        "noise_rms": 0.00961,
+        "snr_db": 22.5,
+        "zcr": 0.0618,
+        "hf_gt5k5": 0.0089,
+        "peak": 0.8619,
         "clip_pct": 0.0,
-        "ogg_bytes": 183420
+        "master_wav": "tools/_wav_masters/en/m001_stele_fact.wav",
+        "ogg_bytes": 253496
       }
     },
     "training_done": {
@@ -253,38 +319,49 @@
       "ta": {
         "res_path": "res://audio/voices/ta/m001_training_done.ogg",
         "file": "godot/audio/voices/ta/m001_training_done.ogg",
+        "engine": "piper_valluvar_v4",
         "text": "சிறப்பான வாள் பயிற்சி அரசே! இப்போது ராஜராஜன் திருவாயில் அருகே உள்ள பெரியவர் கந்தனைச் சந்தியுங்கள்.",
         "speaker_profile": {
-          "voice_file": "voices/ta_male.pt",
-          "speed": 1.03,
-          "pitch_semitones": -0.2,
-          "eq_filter": "treble=g=2:f=3200,bass=g=1.5:f=180"
+          "length_scale": 0.98,
+          "noise_scale": 0.52,
+          "noise_w_scale": 0.72,
+          "eq_filter": "bass=g=1.5:f=170,equalizer=f=2400:width_type=q:width=1.4:g=1.8,treble=g=-1.5:f=5500"
         },
         "status": "OK",
-        "duration": 7.04,
-        "sample_rate": 24000,
-        "rms": 0.2018,
-        "peak": 0.937,
+        "duration": 6.397,
+        "sample_rate": 44100,
+        "rms": 0.1677,
+        "noise_rms": 0.01015,
+        "snr_db": 24.4,
+        "zcr": 0.0408,
+        "hf_gt5k5": 0.0011,
+        "peak": 0.8512,
         "clip_pct": 0.0,
-        "ogg_bytes": 54109
+        "master_wav": "tools/_wav_masters/ta/m001_training_done.wav",
+        "ogg_bytes": 69034
       },
       "en": {
         "res_path": "res://audio/voices/en/m001_training_done.ogg",
         "file": "godot/audio/voices/en/m001_training_done.ogg",
+        "engine": "kokoro_en_v4",
         "text": "Fine sword form, My King! Now meet Elder Kandan near the Rajarajan gateway.",
         "speaker_profile": {
           "voice_name": "bm_daniel",
           "speed": 1.0,
-          "pitch_semitones": 0.0,
           "eq_filter": "treble=g=1.5:f=3000"
         },
         "status": "OK",
-        "duration": 6.125,
-        "sample_rate": 24000,
-        "rms": 0.1463,
-        "peak": 0.964,
+        "duration": 5.1,
+        "sample_rate": 44100,
+        "rms": 0.1455,
+        "noise_rms": 0.00927,
+        "snr_db": 23.9,
+        "zcr": 0.0546,
+        "hf_gt5k5": 0.0092,
+        "peak": 0.8494,
         "clip_pct": 0.0,
-        "ogg_bytes": 44672
+        "master_wav": "tools/_wav_masters/en/m001_training_done.wav",
+        "ogg_bytes": 56118
       }
     },
     "elder_complete": {
@@ -293,38 +370,49 @@
       "ta": {
         "res_path": "res://audio/voices/ta/m001_elder_complete.ogg",
         "file": "godot/audio/voices/ta/m001_elder_complete.ogg",
+        "engine": "piper_valluvar_v4",
         "text": "காவிரித் தாய் உங்களைக் காப்பாராக! 'காவிரியின் மைந்தன்' பணி நிறைவுற்றது (+100 பொன்). வரலாற்று உண்மை [A], மீளுருவாக்கம் [B], கற்பனை உரையாடல் [C] என்பவை தனித்தனியாகக் குறிப்பிடப்பட்டுள்ளன.",
         "speaker_profile": {
-          "voice_file": "voices/ta_male.pt",
-          "speed": 0.87,
-          "pitch_semitones": -1.1,
-          "eq_filter": "bass=g=2:f=200,treble=g=-2.5:f=4200"
+          "length_scale": 1.15,
+          "noise_scale": 0.5,
+          "noise_w_scale": 0.68,
+          "eq_filter": "bass=g=2.5:f=160,treble=g=-2.8:f=4400"
         },
         "status": "OK",
-        "duration": 12.885,
-        "sample_rate": 24000,
-        "rms": 0.1994,
-        "peak": 0.8946,
+        "duration": 12.945,
+        "sample_rate": 44100,
+        "rms": 0.1574,
+        "noise_rms": 0.00882,
+        "snr_db": 25.0,
+        "zcr": 0.0273,
+        "hf_gt5k5": 0.0003,
+        "peak": 0.8619,
         "clip_pct": 0.0,
-        "ogg_bytes": 97453
+        "master_wav": "tools/_wav_masters/ta/m001_elder_complete.wav",
+        "ogg_bytes": 127843
       },
       "en": {
         "res_path": "res://audio/voices/en/m001_elder_complete.ogg",
         "file": "godot/audio/voices/en/m001_elder_complete.ogg",
+        "engine": "kokoro_en_v4",
         "text": "May the Kaveri bless the realm! THE SON OF KAVERI complete (+100 Pon). Historical facts [A], reconstructions [B], and fictional dialogue [C] are distinctly labeled.",
         "speaker_profile": {
           "voice_name": "bm_fable",
           "speed": 0.9,
-          "pitch_semitones": -0.8,
           "eq_filter": "treble=g=-1.5:f=4500"
         },
         "status": "OK",
-        "duration": 14.402,
-        "sample_rate": 24000,
-        "rms": 0.1115,
-        "peak": 0.9717,
+        "duration": 11.725,
+        "sample_rate": 44100,
+        "rms": 0.1118,
+        "noise_rms": 0.00877,
+        "snr_db": 22.1,
+        "zcr": 0.0621,
+        "hf_gt5k5": 0.1592,
+        "peak": 0.8578,
         "clip_pct": 0.0,
-        "ogg_bytes": 98924
+        "master_wav": "tools/_wav_masters/en/m001_elder_complete.wav",
+        "ogg_bytes": 125823
       }
     }
   }

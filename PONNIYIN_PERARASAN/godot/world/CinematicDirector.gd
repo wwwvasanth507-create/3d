@@ -52,6 +52,8 @@ func play_intro_sequence(player: CharacterBody3D) -> void:
 	_shot_idx = 0
 	_t = 0.0
 	_player.set_cinematic_lock(true)
+	if is_instance_valid(AudioManager):
+		AudioManager.play_music("royal_entry", 0.9)
 
 	var p := player.global_position
 	_shots = [
@@ -134,8 +136,8 @@ func play_captain_dialogue(player: CharacterBody3D, captain_node: Node3D, on_don
 		},
 		{
 			"dur": _shot_dur_for("rajaraja_1", 5.2),
-			"pos_a": cp + fwd * 1.15 - right * 0.65 + Vector3(0.0, 1.66, 0.0),
-			"pos_b": cp + fwd * 0.95 - right * 0.60 + Vector3(0.0, 1.64, 0.0),
+			"pos_a": cp + fwd * 1.15 - right * 0.96 + Vector3(0.0, 1.66, 0.0),
+			"pos_b": cp + fwd * 0.95 - right * 0.88 + Vector3(0.0, 1.64, 0.0),
 			"look_a": pp + Vector3(0.0, 1.54, 0.0),
 			"look_b": pp + Vector3(0.0, 1.56, 0.0),
 			"fov": 44.0,
@@ -212,10 +214,10 @@ func _finish() -> void:
 	_on_done = Callable()
 	if is_instance_valid(_captain) and _captain.has_method("set_talking"):
 		_captain.set_talking(false)
-	if finished_mode == "captain":
+	if finished_mode == "captain" or finished_mode == "intro":
 		SubtitleManager.clear_subtitle()
 		if is_instance_valid(AudioManager):
-			AudioManager.play_music("night_music" if QualityManager.current_time_preset == "Night" else "village_exploration", 1.2)
+			AudioManager.play_music("night_music" if QualityManager.current_time_preset == "Night" else "village_exploration", 1.3)
 	_cam.current = false
 	if is_instance_valid(_player):
 		_player.set_cinematic_lock(false)

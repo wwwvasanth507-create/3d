@@ -624,8 +624,8 @@ func _scatter_grass_multimesh(rng: RandomNumberGenerator) -> void:
 	mmi.multimesh = mm
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.28, 0.35, 0.15)
-	mat.roughness = 0.84
+	mat.albedo_color = Color(0.34, 0.42, 0.18)
+	mat.roughness = 0.80
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mmi.material_override = mat
 	add_child(mmi)

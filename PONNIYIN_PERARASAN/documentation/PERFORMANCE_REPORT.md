@@ -1,19 +1,20 @@
-# Performance Report — V1 (*Ponniyin Perarasan*)
+# Performance Report — Phase 4 (`0.4.0`)
 
-**Measured Live On:** NVIDIA GeForce RTX 4050 Laptop GPU (`6141 MiB` VRAM), Intel Core 5 210H, `15.63 GB` RAM, Windows 11 (`1280×720`, Vulkan `1.4.312` Forward+).
+**Test Machine:** Windows 11, Intel Core 5 210H, 15.63 GB RAM, **NVIDIA GeForce RTX 4050 Laptop GPU (6 GB VRAM)**  
+**Renderer:** Godot 4.8.stable Vulkan 1.4.312 (`Forward+` desktop; `gl_compatibility` mobile profile for Android)  
+**Resolution:** `1280×720` (`capture_v4_screenshots.gd`, final post-fix V4 build)
 
-| Metric | Baseline (v0.1.0) | Upgraded V1 (`HIGH`) | Upgraded V1 (`MEDIUM`) | Upgraded V1 (`LOW` / Android Target) |
-|---|---:|---:|---:|---:|
-| **Measured FPS (steady-state)** | `143 FPS` | **`165 FPS`** | **`146 FPS`** | **`60 FPS` (capped)** |
-| **Render Scale / MSAA** | `1.0×` / `2×` | `1.0×` / `2×` | `0.90×` / `2×` | `0.80×` PC / `0.72×` Android / Off |
-| **Shadows** | 4-split, `135 m` | 4-split, `140 m` | 2-split, `92 m` | Orthogonal, `52 m` |
-| **SSAO / Glow / ReflectionProbe** | On / On / None | On / On / On | Off / On / On | Off / Off / Off |
-| **Grass MultiMesh Instances** | `0` | `1,400` (1 draw call) | `1,400` (1 draw call) | `260` on Android |
-| **Video Memory (VRAM)** | `< 100 MB` | **`1,646.7 MB`** (26.8% of 6 GB) | — | Lower on Android via `ETC2/ASTC` |
-| **Static RAM** | Low | **`111.5 MB`** | — | — |
-| **Draw Calls / Primitives** | Low | **`819` / `252,237`** | — | — |
+---
 
-## Optimization Notes & Next Opportunities
-- **Texture atlas / shared external textures:** Currently each `.glb` embeds its own `1024px` PNG maps cleanly for portability, which is why VRAM is `~1.6 GB` on the RTX 4050 (well within the 6 GB budget, **4.5 GB free!**). For Android low-RAM phones, extracting shared external compressed `ETC2/ASTC` texture files or resizing distant prop maps to `512px` can shrink the APK & mobile VRAM dramatically in V2!
-- **Draw calls:** Merging repeated stone wall segments and batching village houses / trees via `MultiMeshInstance3D` can cut draw calls further when expanding to larger districts.
-- **Note on frame-1 spike:** The first rendered frame in the capture HUD (`2 FPS` on frame 25) reflects initial Vulkan shader pipeline compilation warmup; steady-state frames immediately climbed to **`165 FPS`**.
+## 1. Live Measured Preset Benchmarks (RTX 4050 Vulkan Forward+)
+
+| Graphics Preset | Target Platform | Resolution Scale / MSAA / Shadow Mode | Avg FPS | Frame Time (ms) | VRAM (MB) | Static RAM (MB) | Draw Calls | Primitives / Frame |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| **`HIGH`** | Windows PC (RTX 4050) | `1.0×` / `MSAA 2X` / 4-Split (`140 m`), SSAO + Glow + ReflectionProbe + 1,800 Grass tufts | **144.2 FPS** (also measured 162.9 FPS) | **6.94 ms** | **2,212.3 MB** | **126.1 MB** | **1,659** | **1,683,676** |
+| **`MEDIUM`** | Balanced Laptop | `0.90×` / `MSAA 2X` / 2-Split (`92 m`), Glow + Probe, SSAO Off | **148.5 FPS** | **6.73 ms** | **2,194.2 MB** | **128.8 MB** | **1,178** | **1,059,496** |
+| **`LOW`** | Low-End PC / Android Profile Reference | `0.82×` PC (`0.72×` Android) / `MSAA Off` / Orthogonal (`52 m`), `30 FPS` cap on Android / `60 FPS` on PC | **60.0 FPS** (capped) | **16.66 ms** | **2,154.4 MB** | **128.8 MB** | **981** | **714,492** |
+
+## 2. Asset & Memory Footprint Optimization Notes
+- All textures upgraded in V4 (`human_skin_v4`, `royal_silk_v4`, `kasavu_veshti_v4`, `damascus_steel`, `granite_v4`) use **`1024×1024`** maps with ETC2/ASTC & S3TC/BPTC support enabled in `export_presets.cfg`, keeping RTX 4050 VRAM around **2.2 GB** (comfortable inside 6 GB VRAM ceiling) and desktop FPS above **140 FPS** at `HIGH`.
+- V4 characters use clean decimated unified anatomy (`17.7k–23.9k` tris for close-up realism), with `visibility_range_end` distance culling (`280–360 m`) on village buildings/trees and `MultiMeshInstance3D` instancing (`300` grass tufts on Android vs `1,800` on PC) to keep Android draw calls bounded.
+- **Honest Android Performance Caveat:** The Android `.apk` (`244.82 MB`) targets `arm64-v8a` with `LOW` quality defaults (`0.72×` scale, `30 FPS` cap, disabled SSAO/glow/probes), verified by build + certificate signature, but has not been benchmarked on physical phone silicon yet.

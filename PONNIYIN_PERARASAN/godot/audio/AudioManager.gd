@@ -1,9 +1,9 @@
 extends Node
-## Complete V3 Game Audio Manager (buses: Master, Music, Dialogue, SFX, Ambience, UI).
+## Complete V4 Game Audio Manager (7 buses: Master, Dialogue, Music, Ambience, Footsteps, Combat, UI).
 ## - Loads persistent audio settings & voice/UI language from user://audio_settings.json
-## - Plays AI-generated Apache-2.0 Tamil & English dialogue OGGs synced to lip-sync energy
-## - Smooth music crossfades + automatic dialogue ducking
-## - Surface-aware footsteps (dirt / stone / wood), weapon SFX, UI SFX, and 3D world ambience helpers
+## - Plays AI-generated Apache-2.0 Tamil (Piper ValluvarNeural) & English (Kokoro) dialogue OGGs synced to lip-sync energy
+## - Smooth music crossfades (FluidSynth GeneralUser-GS orchestral scores) + automatic dialogue ducking
+## - Surface-aware 4-variation non-repeating footsteps (dirt / stone / grass / wood), Combat weapon SFX, UI SFX, and 3D world ambience helpers
 
 signal settings_changed()
 signal language_changed(lang: String)
@@ -11,14 +11,15 @@ signal dialogue_started(line_id: String, duration: float)
 signal dialogue_finished()
 
 const SETTINGS_PATH := "user://audio_settings.json"
-const BUS_NAMES := ["Master", "Music", "Dialogue", "SFX", "Ambience", "UI"]
+const BUS_NAMES := ["Master", "Dialogue", "Music", "Ambience", "Footsteps", "Combat", "UI"]
 
 var volumes := {
 	"Master": 0.90,
-	"Music": 0.50,
 	"Dialogue": 1.00,
-	"SFX": 0.85,
+	"Music": 0.55,
 	"Ambience": 0.65,
+	"Footsteps": 0.85,
+	"Combat": 0.88,
 	"UI": 0.72,
 }
 var muted: bool = false
@@ -36,7 +37,7 @@ var _current_amb: String = ""
 var _dlg_player: AudioStreamPlayer = null
 var _sfx_pool: Array[AudioStreamPlayer] = []
 var _ui_player: AudioStreamPlayer = null
-var _step_toggle: bool = false
+var _last_step_var: int = 0
 var _stream_cache: Dictionary = {}
 var _headless: bool = false
 var _dialogue_energy: float = 0.0
@@ -55,7 +56,7 @@ func _ready() -> void:
 	_ui_player = _make_player("UIPlayer", "UI")
 
 	for i in range(6):
-		_sfx_pool.append(_make_player("SFX_%d" % i, "SFX"))
+		_sfx_pool.append(_make_player("SFX_%d" % i, "Combat"))
 
 	apply_all_volumes()
 
@@ -246,7 +247,7 @@ func get_voice_duration(line_id: String, force_lang: String = "") -> float:
 	return s.get_length() if s else 0.0
 
 # ---------------- SFX & UI ----------------
-func _play_sfx(sfx_name: String, vol_db: float = 0.0, pitch_var: float = 0.05) -> void:
+func _play_sfx(sfx_name: String, vol_db: float = 0.0, pitch_var: float = 0.05, bus_name: String = "Combat") -> void:
 	if _headless:
 		return
 	var s := _load_stream("res://audio/sfx/%s.ogg" % sfx_name, false)
@@ -254,11 +255,13 @@ func _play_sfx(sfx_name: String, vol_db: float = 0.0, pitch_var: float = 0.05) -
 		return
 	for p in _sfx_pool:
 		if not p.playing:
+			p.bus = bus_name
 			p.stream = s
 			p.volume_db = vol_db
 			p.pitch_scale = randf_range(1.0 - pitch_var, 1.0 + pitch_var)
 			p.play()
 			return
+	_sfx_pool[0].bus = bus_name
 	_sfx_pool[0].stream = s
 	_sfx_pool[0].volume_db = vol_db
 	_sfx_pool[0].play()
@@ -273,17 +276,25 @@ func _play_ui(ui_name: String, vol_db: float = -2.0) -> void:
 		_ui_player.play()
 
 func play_footstep(surface: String = "dirt", sprinting: bool = false) -> void:
-	_step_toggle = not _step_toggle
-	var idx := "1" if _step_toggle else "2"
-	var sname := "step_%s_%s" % [surface, idx]
-	_play_sfx(sname, -4.0 if sprinting else -8.0, 0.09)
+	var idx := 1 + (_last_step_var % 4)
+	var candidate := randi_range(1, 4)
+	if candidate != _last_step_var:
+		idx = candidate
+	else:
+		idx = 1 + (candidate % 4)
+	_last_step_var = idx
+	var sf_clean := surface if surface in ["dirt", "stone", "grass", "wood"] else "dirt"
+	var sname := "step_%s_%d" % [sf_clean, idx]
+	_play_sfx(sname, -3.5 if sprinting else -7.5, 0.08, "Footsteps")
 
-func play_sword_draw() -> void: _play_sfx("sword_draw", -2.0, 0.04)
-func play_sword_slash() -> void: _play_sfx("sword_swing", -1.5, 0.08)
-func play_sword_impact() -> void: _play_sfx("sword_impact_wood", 0.0, 0.06)
-func play_shield_block() -> void: _play_sfx("shield_block", -1.0, 0.05)
-func play_hit_react() -> void: _play_sfx("hit_react", -2.0, 0.05)
-func play_cloth_rustle() -> void: _play_sfx("cloth_rustle", -12.0, 0.08)
+func play_sword_draw() -> void: _play_sfx("sword_draw", -2.0, 0.04, "Combat")
+func play_sword_slash() -> void: _play_sfx("sword_swing", -1.5, 0.08, "Combat")
+func play_sword_impact() -> void: _play_sfx("sword_impact_wood", 0.0, 0.06, "Combat")
+func play_sword_clash() -> void: _play_sfx("sword_metal_clash", 0.0, 0.05, "Combat")
+func play_shield_block() -> void: _play_sfx("shield_block", -1.0, 0.05, "Combat")
+func play_hit_react() -> void: _play_sfx("hurt", -2.0, 0.05, "Combat")
+func play_cloth_rustle() -> void: _play_sfx("cloth_rustle", -11.0, 0.08, "Footsteps")
+func play_jewellery_clink() -> void: _play_sfx("jewellery_clink", -13.0, 0.08, "Footsteps")
 
 func play_ui_click() -> void: _play_ui("ui_click", -4.0)
 func play_ui_open() -> void: _play_ui("ui_open", -3.0)

@@ -189,6 +189,9 @@ func _detect_surface() -> String:
 	# House raised thinnai verandas / market planks -> wood
 	if absf(p.x) > 9.8 and absf(p.x) < 14.5:
 		return "wood"
+	# Roadside grassy village verges -> grass
+	if absf(p.x) > 5.4:
+		return "grass"
 	return "dirt"
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -351,13 +354,21 @@ func _physics_process(delta: float) -> void:
 		_model_root.rotation.y = lerp_angle(_model_root.rotation.y, atan2(dir.x, dir.z), 10.0 * delta)
 
 	var hs := Vector2(velocity.x, velocity.z).length()
-	if is_on_floor() and hs > 0.6:
+	var is_stride := _action_timer <= 0.0 and is_on_floor() and hs > 0.45
+	if is_stride and is_instance_valid(_anim_player) and _anim_player.current_animation_length > 0.1 and (_current_anim.to_lower() == "walk" or _current_anim.to_lower() == "run"):
+		var phase := fposmod(_anim_player.current_animation_position / _anim_player.current_animation_length, 1.0)
+		var crossed_a := (_footstep_timer < 0.25 and phase >= 0.25)
+		var crossed_b := (_footstep_timer < 0.75 and phase >= 0.75)
+		if crossed_a or crossed_b:
+			AudioManager.play_footstep(_detect_surface(), sprinting)
+		_footstep_timer = phase
+	elif is_stride:
 		_footstep_timer -= delta
 		if _footstep_timer <= 0.0:
 			_footstep_timer = 0.28 if sprinting else 0.44
 			AudioManager.play_footstep(_detect_surface(), sprinting)
 	else:
-		_footstep_timer = 0.14
+		_footstep_timer = 0.0
 
 	if _action_timer <= 0.0:
 		if not is_on_floor():

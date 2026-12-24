@@ -46,10 +46,11 @@ func _build() -> void:
 
 	var labels := {
 		"Master": "முதன்மை / Master",
-		"Music": "இசை / Music",
 		"Dialogue": "உரையாடல் குரல் / Dialogue",
-		"SFX": "ஒலி விளைவுகள் / SFX",
+		"Music": "இசை / Music",
 		"Ambience": "சூழல் ஒலி / Ambience",
+		"Footsteps": "காலடி ஒலி / Footsteps",
+		"Combat": "போர் ஒலி / Combat",
 		"UI": "இடைமுகம் / UI",
 	}
 	for bus in AudioManager.BUS_NAMES:

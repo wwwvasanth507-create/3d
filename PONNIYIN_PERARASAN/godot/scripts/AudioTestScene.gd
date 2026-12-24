@@ -19,7 +19,7 @@ func _ready() -> void:
 	add_child(vb)
 
 	var title := Label.new()
-	title.text = "பொன்னியின் பேரரசன் — V3 Audio Test Scene"
+	title.text = "பொன்னியின் பேரரசன் — V4 Audio Test Scene"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_override("font", font); title.add_theme_font_size_override("font_size", 18)
 	title.modulate = Color(0.98, 0.85, 0.42)
@@ -32,11 +32,11 @@ func _ready() -> void:
 
 	_add_btn(grid, font, "1. Tamil Voice (Veerapandi)", func(): _run("Tamil Voice", func(): AudioManager.play_dialogue("veerapandi_1", "ta")))
 	_add_btn(grid, font, "2. English Voice (Rajaraja)", func(): _run("English Voice", func(): AudioManager.play_dialogue("rajaraja_1", "en")))
-	_add_btn(grid, font, "3. Footstep Dirt", func(): _run("Step Dirt", func(): AudioManager.play_footstep("dirt")))
-	_add_btn(grid, font, "4. Footstep Stone", func(): _run("Step Stone", func(): AudioManager.play_footstep("stone")))
-	_add_btn(grid, font, "5. Sword Slash + Impact", func(): _run("Sword SFX", func(): AudioManager.play_sword_slash(); AudioManager.play_sword_impact()))
+	_add_btn(grid, font, "3. Footstep Dirt / Grass", func(): _run("Step Dirt/Grass", func(): AudioManager.play_footstep("dirt"); AudioManager.play_footstep("grass")))
+	_add_btn(grid, font, "4. Footstep Stone / Wood", func(): _run("Step Stone/Wood", func(): AudioManager.play_footstep("stone"); AudioManager.play_footstep("wood")))
+	_add_btn(grid, font, "5. Sword Clash + Impact", func(): _run("Combat SFX", func(): AudioManager.play_sword_clash(); AudioManager.play_sword_impact()))
 	_add_btn(grid, font, "6. Village Ambience Loop", func(): _run("Village Ambience", func(): AudioManager.play_ambience("village_day")))
-	_add_btn(grid, font, "7. Mohanam Music Track", func(): _run("Music Track", func(): AudioManager.play_music("village_exploration", 0.4)))
+	_add_btn(grid, font, "7. Epic Rajaraja Orchestral Theme", func(): _run("Rajaraja Theme", func(): AudioManager.play_music("raja_main_theme", 0.3)))
 	_add_btn(grid, font, "8. UI Mission Chime", func(): _run("Mission Chime", func(): AudioManager.play_mission_update()))
 
 	for bus in AudioManager.BUS_NAMES:

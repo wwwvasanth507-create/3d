@@ -28,6 +28,8 @@ PONNIYIN_PERARASAN/backups/*.zip
 PONNIYIN_PERARASAN/backups/v*_builds/
 PONNIYIN_PERARASAN/tools/_wav_cache/
 PONNIYIN_PERARASAN/tools/_sfx_tmp/
+PONNIYIN_PERARASAN/tools/_music_tmp/
+PONNIYIN_PERARASAN/tools/_wav_masters/
 
 # Secrets & keystores (NEVER commit credentials or signing keys)
 *.keystore
