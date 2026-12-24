@@ -82,6 +82,10 @@ func advance_mission(new_stage: int) -> void:
 		if mission_stage >= 6 and not mission_complete:
 			mission_complete = true
 			pon_gold += 100
+			if is_instance_valid(AudioManager):
+				AudioManager.play_mission_complete()
+		elif is_instance_valid(AudioManager):
+			AudioManager.play_mission_update()
 		mission_updated.emit()
 
 func register_training_hit() -> void:
@@ -119,6 +123,8 @@ func save_game(path: String = SAVE_PATH) -> bool:
 	f.store_string(JSON.stringify(data, "\t"))
 	f.close()
 	toast_requested.emit("சேமிக்கப்பட்டது / Game Saved")
+	if is_instance_valid(AudioManager):
+		AudioManager.play_save()
 	return true
 
 func load_game(path: String = SAVE_PATH) -> bool:

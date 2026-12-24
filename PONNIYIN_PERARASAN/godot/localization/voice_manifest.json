@@ -1,0 +1,331 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-24T08:41:05.881640",
+  "models": {
+    "ta": "ragunath-ravi/Kokoro-82M-Tamil",
+    "en": "hexgrad/Kokoro-82M"
+  },
+  "license": "Apache 2.0",
+  "entries": {
+    "veerapandi_1": {
+      "character": "veerapandi",
+      "grade": "C",
+      "ta": {
+        "res_path": "res://audio/voices/ta/m001_veerapandi_1.ogg",
+        "file": "godot/audio/voices/ta/m001_veerapandi_1.ogg",
+        "text": "அரசே, காவிரிக் கரையோரத்தில் சில சிக்கல்கள் இருப்பதாக ஊர்மக்கள் தெரிவிக்கின்றனர். அவர்களின் குறைகளை நேரில் கேட்டறிய வேண்டுகிறேன்.",
+        "speaker_profile": {
+          "voice_file": "voices/ta_male.pt",
+          "speed": 1.03,
+          "pitch_semitones": -0.2,
+          "eq_filter": "treble=g=2:f=3200,bass=g=1.5:f=180"
+        },
+        "status": "OK",
+        "duration": 8.118,
+        "sample_rate": 24000,
+        "rms": 0.2079,
+        "peak": 0.931,
+        "clip_pct": 0.0,
+        "ogg_bytes": 61934
+      },
+      "en": {
+        "res_path": "res://audio/voices/en/m001_veerapandi_1.ogg",
+        "file": "godot/audio/voices/en/m001_veerapandi_1.ogg",
+        "text": "My King, the villagers report difficulties along the Kaveri banks. I request that you hear their concerns directly.",
+        "speaker_profile": {
+          "voice_name": "bm_daniel",
+          "speed": 1.0,
+          "pitch_semitones": 0.0,
+          "eq_filter": "treble=g=1.5:f=3000"
+        },
+        "status": "OK",
+        "duration": 7.725,
+        "sample_rate": 24000,
+        "rms": 0.1436,
+        "peak": 0.9657,
+        "clip_pct": 0.0,
+        "ogg_bytes": 56641
+      }
+    },
+    "rajaraja_1": {
+      "character": "rajaraja",
+      "grade": "C",
+      "ta": {
+        "res_path": "res://audio/voices/ta/m001_rajaraja_1.ogg",
+        "file": "godot/audio/voices/ta/m001_rajaraja_1.ogg",
+        "text": "மக்களின் வாழ்வும் நாட்டின் வளமும் ஒன்றோடொன்று இணைந்தவை. முதலில் அவர்களின் நிலையை அறிந்து கொள்வோம்.",
+        "speaker_profile": {
+          "voice_file": "voices/ta_male.pt",
+          "speed": 0.94,
+          "pitch_semitones": -1.8,
+          "eq_filter": "bass=g=4:f=140,treble=g=-1:f=4500"
+        },
+        "status": "OK",
+        "duration": 7.135,
+        "sample_rate": 24000,
+        "rms": 0.1876,
+        "peak": 0.9045,
+        "clip_pct": 0.0,
+        "ogg_bytes": 55272
+      },
+      "en": {
+        "res_path": "res://audio/voices/en/m001_rajaraja_1.ogg",
+        "file": "godot/audio/voices/en/m001_rajaraja_1.ogg",
+        "text": "The well-being of the people and the prosperity of the kingdom are inseparable. Let us first learn their condition.",
+        "speaker_profile": {
+          "voice_name": "bm_george",
+          "speed": 0.93,
+          "pitch_semitones": -0.6,
+          "eq_filter": "bass=g=2.5:f=130"
+        },
+        "status": "OK",
+        "duration": 8.66,
+        "sample_rate": 24000,
+        "rms": 0.1673,
+        "peak": 0.9616,
+        "clip_pct": 0.0,
+        "ogg_bytes": 57492
+      }
+    },
+    "veerapandi_2": {
+      "character": "veerapandi",
+      "grade": "C",
+      "ta": {
+        "res_path": "res://audio/voices/ta/m001_veerapandi_2.ogg",
+        "file": "godot/audio/voices/ta/m001_veerapandi_2.ogg",
+        "text": "அரசே, வழிகாட்டுகிறேன். ஊர்மக்களிடம் பேசுவதற்கு அவர்கள் காத்திருக்கிறார்கள்.",
+        "speaker_profile": {
+          "voice_file": "voices/ta_male.pt",
+          "speed": 1.03,
+          "pitch_semitones": -0.2,
+          "eq_filter": "treble=g=2:f=3200,bass=g=1.5:f=180"
+        },
+        "status": "OK",
+        "duration": 5.642,
+        "sample_rate": 24000,
+        "rms": 0.1866,
+        "peak": 0.9378,
+        "clip_pct": 0.0,
+        "ogg_bytes": 44139
+      },
+      "en": {
+        "res_path": "res://audio/voices/en/m001_veerapandi_2.ogg",
+        "file": "godot/audio/voices/en/m001_veerapandi_2.ogg",
+        "text": "I shall lead the way, My King. The villagers are waiting to speak with you.",
+        "speaker_profile": {
+          "voice_name": "bm_daniel",
+          "speed": 1.0,
+          "pitch_semitones": 0.0,
+          "eq_filter": "treble=g=1.5:f=3000"
+        },
+        "status": "OK",
+        "duration": 5.325,
+        "sample_rate": 24000,
+        "rms": 0.1279,
+        "peak": 0.969,
+        "clip_pct": 0.0,
+        "ogg_bytes": 38812
+      }
+    },
+    "villager_concern": {
+      "character": "farmer",
+      "grade": "C",
+      "ta": {
+        "res_path": "res://audio/voices/ta/m001_villager_concern.ogg",
+        "file": "godot/audio/voices/ta/m001_villager_concern.ogg",
+        "text": "வணக்கம் அரசே! காவிரி வாய்க்கால் மதகைச் சீரமைத்தால் இந்தப் பருவ நெல் விளைச்சல் நன்றாக இருக்கும்.",
+        "speaker_profile": {
+          "voice_file": "voices/ta_male.pt",
+          "speed": 1.01,
+          "pitch_semitones": 1.3,
+          "eq_filter": "treble=g=1.5:f=2600"
+        },
+        "status": "OK",
+        "duration": 6.685,
+        "sample_rate": 24000,
+        "rms": 0.2035,
+        "peak": 0.9234,
+        "clip_pct": 0.0,
+        "ogg_bytes": 51600
+      },
+      "en": {
+        "res_path": "res://audio/voices/en/m001_villager_concern.ogg",
+        "file": "godot/audio/voices/en/m001_villager_concern.ogg",
+        "text": "Vanakkam, My King! Repairing the Kaveri channel sluice will safeguard this season's paddy harvest.",
+        "speaker_profile": {
+          "voice_name": "am_eric",
+          "speed": 1.02,
+          "pitch_semitones": 0.6,
+          "eq_filter": ""
+        },
+        "status": "OK",
+        "duration": 6.484,
+        "sample_rate": 24000,
+        "rms": 0.1689,
+        "peak": 0.961,
+        "clip_pct": 0.0,
+        "ogg_bytes": 43263
+      }
+    },
+    "canal_fact": {
+      "character": "narrator",
+      "grade": "B",
+      "ta": {
+        "res_path": "res://audio/voices/ta/m001_canal_fact.ogg",
+        "file": "godot/audio/voices/ta/m001_canal_fact.ogg",
+        "text": "காவிரிப் பாசன நெல் விளைச்சலே சோழப் பேரரசின் நிர்வாகம் மற்றும் கோவில் கட்டுமானங்களுக்கு அடிப்படை வளமாகத் திகழ்ந்தது. (கரை அமைப்பு வரலாற்று மீளுருவாக்கம்.)",
+        "speaker_profile": {
+          "voice_file": "voices/ta_male.pt",
+          "speed": 0.93,
+          "pitch_semitones": 0.2,
+          "eq_filter": "treble=g=1.2:f=3600"
+        },
+        "status": "OK",
+        "duration": 10.514,
+        "sample_rate": 24000,
+        "rms": 0.2051,
+        "peak": 0.9282,
+        "clip_pct": 0.0,
+        "ogg_bytes": 79011
+      },
+      "en": {
+        "res_path": "res://audio/voices/en/m001_canal_fact.ogg",
+        "file": "godot/audio/voices/en/m001_canal_fact.ogg",
+        "text": "Wet-rice surplus from Kaveri delta irrigation sustained Chola governance and monumental temples. (This bank layout is a historically informed reconstruction.)",
+        "speaker_profile": {
+          "voice_name": "bm_lewis",
+          "speed": 0.94,
+          "pitch_semitones": 0.0,
+          "eq_filter": ""
+        },
+        "status": "OK",
+        "duration": 12.925,
+        "sample_rate": 24000,
+        "rms": 0.1044,
+        "peak": 0.9677,
+        "clip_pct": 0.0,
+        "ogg_bytes": 102378
+      }
+    },
+    "stele_fact": {
+      "character": "narrator",
+      "grade": "A",
+      "ta": {
+        "res_path": "res://audio/voices/ta/m001_stele_fact.ogg",
+        "file": "godot/audio/voices/ta/m001_stele_fact.ogg",
+        "text": "ராஜராஜ சோழன் I (கி.பி. 985–1014) கட்டிய தஞ்சாவூர் பிரகதீஸ்வரர் கோவில் கி.பி. 1010-இல் கும்பாபிஷேகம் செய்யப்பட்டது. நாகப்பட்டினம் சூடாமணி விஹாரத்திற்கு ஆனைமங்கலம் கிராம வருவாயை வழங்கியதை லெய்டன் செப்பேடுகள் பதிவு செய்கின்றன.",
+        "speaker_profile": {
+          "voice_file": "voices/ta_male.pt",
+          "speed": 0.93,
+          "pitch_semitones": 0.2,
+          "eq_filter": "treble=g=1.2:f=3600"
+        },
+        "status": "OK",
+        "duration": 18.033,
+        "sample_rate": 24000,
+        "rms": 0.2217,
+        "peak": 0.9246,
+        "clip_pct": 0.0,
+        "ogg_bytes": 132882
+      },
+      "en": {
+        "res_path": "res://audio/voices/en/m001_stele_fact.ogg",
+        "file": "godot/audio/voices/en/m001_stele_fact.ogg",
+        "text": "Brihadisvara Temple, built by Rajaraja Chola I (985–1014 CE), was consecrated in 1010 CE (25th regnal year). The Larger Leiden Copper Plates record his grant of Anaimangalam revenues to the Buddhist Chudamani Vihara at Nagapattinam.",
+        "speaker_profile": {
+          "voice_name": "bm_lewis",
+          "speed": 0.94,
+          "pitch_semitones": 0.0,
+          "eq_filter": ""
+        },
+        "status": "OK",
+        "duration": 22.875,
+        "sample_rate": 24000,
+        "rms": 0.1178,
+        "peak": 0.9679,
+        "clip_pct": 0.0,
+        "ogg_bytes": 183420
+      }
+    },
+    "training_done": {
+      "character": "veerapandi",
+      "grade": "C",
+      "ta": {
+        "res_path": "res://audio/voices/ta/m001_training_done.ogg",
+        "file": "godot/audio/voices/ta/m001_training_done.ogg",
+        "text": "சிறப்பான வாள் பயிற்சி அரசே! இப்போது ராஜராஜன் திருவாயில் அருகே உள்ள பெரியவர் கந்தனைச் சந்தியுங்கள்.",
+        "speaker_profile": {
+          "voice_file": "voices/ta_male.pt",
+          "speed": 1.03,
+          "pitch_semitones": -0.2,
+          "eq_filter": "treble=g=2:f=3200,bass=g=1.5:f=180"
+        },
+        "status": "OK",
+        "duration": 7.04,
+        "sample_rate": 24000,
+        "rms": 0.2018,
+        "peak": 0.937,
+        "clip_pct": 0.0,
+        "ogg_bytes": 54109
+      },
+      "en": {
+        "res_path": "res://audio/voices/en/m001_training_done.ogg",
+        "file": "godot/audio/voices/en/m001_training_done.ogg",
+        "text": "Fine sword form, My King! Now meet Elder Kandan near the Rajarajan gateway.",
+        "speaker_profile": {
+          "voice_name": "bm_daniel",
+          "speed": 1.0,
+          "pitch_semitones": 0.0,
+          "eq_filter": "treble=g=1.5:f=3000"
+        },
+        "status": "OK",
+        "duration": 6.125,
+        "sample_rate": 24000,
+        "rms": 0.1463,
+        "peak": 0.964,
+        "clip_pct": 0.0,
+        "ogg_bytes": 44672
+      }
+    },
+    "elder_complete": {
+      "character": "elder",
+      "grade": "C",
+      "ta": {
+        "res_path": "res://audio/voices/ta/m001_elder_complete.ogg",
+        "file": "godot/audio/voices/ta/m001_elder_complete.ogg",
+        "text": "காவிரித் தாய் உங்களைக் காப்பாராக! 'காவிரியின் மைந்தன்' பணி நிறைவுற்றது (+100 பொன்). வரலாற்று உண்மை [A], மீளுருவாக்கம் [B], கற்பனை உரையாடல் [C] என்பவை தனித்தனியாகக் குறிப்பிடப்பட்டுள்ளன.",
+        "speaker_profile": {
+          "voice_file": "voices/ta_male.pt",
+          "speed": 0.87,
+          "pitch_semitones": -1.1,
+          "eq_filter": "bass=g=2:f=200,treble=g=-2.5:f=4200"
+        },
+        "status": "OK",
+        "duration": 12.885,
+        "sample_rate": 24000,
+        "rms": 0.1994,
+        "peak": 0.8946,
+        "clip_pct": 0.0,
+        "ogg_bytes": 97453
+      },
+      "en": {
+        "res_path": "res://audio/voices/en/m001_elder_complete.ogg",
+        "file": "godot/audio/voices/en/m001_elder_complete.ogg",
+        "text": "May the Kaveri bless the realm! THE SON OF KAVERI complete (+100 Pon). Historical facts [A], reconstructions [B], and fictional dialogue [C] are distinctly labeled.",
+        "speaker_profile": {
+          "voice_name": "bm_fable",
+          "speed": 0.9,
+          "pitch_semitones": -0.8,
+          "eq_filter": "treble=g=-1.5:f=4500"
+        },
+        "status": "OK",
+        "duration": 14.402,
+        "sample_rate": 24000,
+        "rms": 0.1115,
+        "peak": 0.9717,
+        "clip_pct": 0.0,
+        "ogg_bytes": 98924
+      }
+    }
+  }
+}

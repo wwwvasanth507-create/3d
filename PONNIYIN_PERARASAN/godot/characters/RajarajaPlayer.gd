@@ -1,7 +1,9 @@
 extends CharacterBody3D
-## Rajaraja Chola I (Arulmozhi Varman) V2 third-person controller:
-## smooth damped camera, sprint FOV boost, camera modes, 3 swappable historical appearance variants (F2),
-## cinematic lock/unlock API, procedural footstep & sword foley, and full smooth-blended animations.
+## Rajaraja Chola I (Arulmozhi Varman) V3 third-person controller:
+## - 3 swappable historical appearance variants (F2) with 21 animations (incl. Speak & Listen!)
+## - Real-time audio-amplitude Jaw-bone lip-sync during spoken dialogue
+## - Surface-aware footsteps (dirt / stone / wood) + sword draw/swing/shield block/cloth foley
+## - Smooth damped camera, sprint FOV boost, cinematic lock/unlock API
 
 @export var walk_speed: float = 4.4
 @export var sprint_speed: float = 7.9
@@ -21,12 +23,15 @@ var _camera: Camera3D = null
 var _pivot: Node3D = null
 var _model_root: Node3D = null
 var _anim_player: AnimationPlayer = null
+var _skel: Skeleton3D = null
+var _jaw_idx: int = -1
+var _dialogue_role: String = "none" # "none", "speak", "listen"
 var _current_anim: String = ""
 var _action_timer: float = 0.0
 var _footstep_timer: float = 0.0
 var _combo_step: int = 0
 var _mouse_captured: bool = false
-var _camera_mode: int = 0 # 0=cinematic mid, 1=close shoulder, 2=wide vista
+var _camera_mode: int = 0
 
 func _ready() -> void:
 	collision_layer = 2
@@ -62,7 +67,7 @@ func _build() -> void:
 	_camera.name = "MainCamera"
 	_camera.fov = 56.0
 	_camera.near = 0.08
-	_camera.far = 450.0
+	_camera.far = 520.0
 	_camera.current = true
 	_spring_arm.add_child(_camera)
 
@@ -72,6 +77,8 @@ func swap_appearance(variant_idx: int, forced_yaw: float = NAN) -> void:
 		_model_root.queue_free()
 		_model_root = null
 		_anim_player = null
+		_skel = null
+		_jaw_idx = -1
 		_current_anim = ""
 	var mp: String = GameState.APPEARANCE_MODELS[clampi(variant_idx, 0, GameState.APPEARANCE_MODELS.size() - 1)]
 	if not ResourceLoader.exists(mp):
@@ -83,13 +90,24 @@ func swap_appearance(variant_idx: int, forced_yaw: float = NAN) -> void:
 	_model_root.name = "RajarajaModel"
 	_model_root.rotation.y = keep_yaw
 	add_child(_model_root)
-	_anim_player = _find_ap(_model_root)
+	_anim_player = _find_node(_model_root, "AnimationPlayer") as AnimationPlayer
+	_skel = _find_node(_model_root, "Skeleton3D") as Skeleton3D
+	_jaw_idx = _skel.find_bone("Jaw") if _skel else -1
 	if _anim_player:
 		for n in _anim_player.get_animation_list():
 			var lo := n.to_lower()
-			if lo == "idle" or lo == "walk" or lo == "run" or lo == "block":
+			if lo == "idle" or lo == "walk" or lo == "run" or lo == "block" or lo == "speak" or lo == "listen":
 				_anim_player.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 		_play("Idle", 0.0, true)
+
+func _find_node(node: Node, type_name: String) -> Node:
+	if node.get_class() == type_name:
+		return node
+	for c in node.get_children():
+		var r := _find_node(c, type_name)
+		if r:
+			return r
+	return null
 
 func set_cinematic_lock(locked: bool) -> void:
 	cinematic_locked = locked
@@ -99,7 +117,24 @@ func set_cinematic_lock(locked: bool) -> void:
 		nearby_interactable = null
 		_play("Idle", 0.2)
 	else:
+		_dialogue_role = "none"
+		_reset_jaw()
 		activate_camera()
+
+func set_dialogue_role(role: String) -> void:
+	_dialogue_role = role
+	if role == "speak":
+		_play("Speak", 0.18, true)
+	elif role == "listen":
+		_reset_jaw()
+		_play("Listen", 0.18, true)
+	else:
+		_reset_jaw()
+		_play("Idle", 0.2)
+
+func _reset_jaw() -> void:
+	if _skel and _jaw_idx >= 0:
+		_skel.set_bone_pose_rotation(_jaw_idx, Quaternion.IDENTITY)
 
 func activate_camera() -> void:
 	if is_instance_valid(_camera):
@@ -120,15 +155,6 @@ func get_model_yaw() -> float:
 
 func play_gesture(anim_name: String, blend: float = 0.2) -> void:
 	_play(anim_name, blend, true)
-
-func _find_ap(node: Node) -> AnimationPlayer:
-	if node is AnimationPlayer:
-		return node
-	for c in node.get_children():
-		var r := _find_ap(c)
-		if r:
-			return r
-	return null
 
 func _play(target: String, blend: float = 0.18, force: bool = false) -> void:
 	if not is_instance_valid(_anim_player):
@@ -155,15 +181,27 @@ func capture_mouse(c: bool) -> void:
 	_mouse_captured = c
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if c else Input.MOUSE_MODE_VISIBLE
 
+func _detect_surface() -> String:
+	var p := global_position
+	# Temple precinct / granite Padithurai steps -> stone
+	if p.z < -42.0 or p.x < -17.0:
+		return "stone"
+	# House raised thinnai verandas / market planks -> wood
+	if absf(p.x) > 9.8 and absf(p.x) < 14.5:
+		return "wood"
+	return "dirt"
+
 func _unhandled_input(event: InputEvent) -> void:
 	if get_tree().paused:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.physical_keycode == KEY_L:
 			QualityManager.cycle_time_preset()
+			AudioManager.play_ui_click()
 			return
 		elif event.physical_keycode == KEY_F2:
 			GameState.cycle_appearance()
+			AudioManager.play_sword_draw()
 			return
 	if cinematic_locked:
 		return
@@ -185,6 +223,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.physical_keycode == KEY_C:
 			_camera_mode = (_camera_mode + 1) % 3
+			AudioManager.play_ui_click()
 		elif event.physical_keycode == KEY_Q:
 			perform_dodge()
 		elif event.physical_keycode == KEY_K:
@@ -197,7 +236,7 @@ func perform_sword_slash() -> void:
 	GameState.stamina = maxf(0.0, GameState.stamina - 10.0)
 	_combo_step = (_combo_step + 1) % 2
 	_play("Slash" if _combo_step == 1 else "Slash2", 0.08, true)
-	AmbientAudio.play_sword_slash()
+	AudioManager.play_sword_slash()
 	for tgt in get_tree().get_nodes_in_group("combat_target"):
 		if tgt is Node3D and global_position.distance_to(tgt.global_position) < 3.8:
 			if tgt.has_method("on_hit"):
@@ -208,6 +247,7 @@ func perform_block_or_parry() -> void:
 		return
 	_action_timer = 0.40
 	_play("Parry", 0.08, true)
+	AudioManager.play_shield_block()
 
 func perform_dodge() -> void:
 	if cinematic_locked or _action_timer > 0.0 or GameState.stamina < 14.0:
@@ -218,6 +258,7 @@ func perform_dodge() -> void:
 	velocity.x += fwd.x * 8.8
 	velocity.z += fwd.z * 8.8
 	_play("Dodge", 0.08, true)
+	AudioManager.play_cloth_rustle()
 
 func _try_interact() -> void:
 	if cinematic_locked:
@@ -225,6 +266,7 @@ func _try_interact() -> void:
 	if is_instance_valid(nearby_interactable) and nearby_interactable.has_method("interact"):
 		_action_timer = 0.45
 		_play("Interact", 0.14, true)
+		AudioManager.play_interact()
 		nearby_interactable.interact()
 
 func get_prompt_text() -> String:
@@ -233,6 +275,12 @@ func get_prompt_text() -> String:
 	if is_instance_valid(nearby_interactable):
 		return "[E] " + str(nearby_interactable.get_meta("prompt_text", "பேச / Speak"))
 	return ""
+
+func _process(_delta: float) -> void:
+	# Real-time amplitude-driven Jaw lip-sync while Rajaraja speaks!
+	if _skel and _jaw_idx >= 0 and _dialogue_role == "speak":
+		var e: float = AudioManager.get_dialogue_energy()
+		_skel.set_bone_pose_rotation(_jaw_idx, Quaternion(Vector3.RIGHT, e * 0.28))
 
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():
@@ -258,7 +306,6 @@ func _physics_process(delta: float) -> void:
 		GameState.virtual_interact = false
 		_try_interact()
 
-	# Smooth camera damping + mode distance
 	_smooth_yaw = lerp_angle(_smooth_yaw, _cam_yaw, clampf(14.0 * delta, 0.0, 1.0))
 	_smooth_pitch = lerpf(_smooth_pitch, _cam_pitch, clampf(14.0 * delta, 0.0, 1.0))
 	if _pivot:
@@ -275,6 +322,7 @@ func _physics_process(delta: float) -> void:
 	if jump_now and is_on_floor():
 		velocity.y = jump_velocity
 		_play("Jump", 0.10)
+		AudioManager.play_cloth_rustle()
 
 	var iv := Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
 	if GameState.virtual_move_vec.length() > 0.05:
@@ -307,9 +355,9 @@ func _physics_process(delta: float) -> void:
 		_footstep_timer -= delta
 		if _footstep_timer <= 0.0:
 			_footstep_timer = 0.28 if sprinting else 0.44
-			AmbientAudio.play_footstep()
+			AudioManager.play_footstep(_detect_surface(), sprinting)
 	else:
-		_footstep_timer = 0.15
+		_footstep_timer = 0.14
 
 	if _action_timer <= 0.0:
 		if not is_on_floor():
@@ -321,7 +369,6 @@ func _physics_process(delta: float) -> void:
 		else:
 			_play("Idle", 0.22)
 
-	# Nearest Mission 001 interactable
 	nearby_interactable = null
 	var best_d := 4.4
 	for node in get_tree().get_nodes_in_group("interactable"):

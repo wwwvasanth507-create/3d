@@ -1,18 +1,15 @@
 extends Node
-## Bilingual Tamil + English subtitle manager with [A]/[B]/[C] historical evidence badges
-## and voice-acting audio slot playback (drops in real Tamil .ogg recordings automatically).
+## V3 Bilingual Tamil + English subtitle manager synchronized with real AI-generated
+## Apache-2.0 voice audio via AudioManager (never cuts off spoken dialogue prematurely!).
 
 signal subtitle_shown(payload: Dictionary)
 signal subtitle_hidden()
 
 var _lines: Dictionary = {}
-var _voice_player: AudioStreamPlayer = null
 var _hide_timer: float = 0.0
 var last_line_id: String = ""
 
 func _ready() -> void:
-	_voice_player = AudioStreamPlayer.new()
-	add_child(_voice_player)
 	_load_dialogue()
 
 func _load_dialogue() -> void:
@@ -28,24 +25,28 @@ func _load_dialogue() -> void:
 func get_line(line_id: String) -> Dictionary:
 	return _lines.get(line_id, {})
 
-func show_line(line_id: String, override_duration: float = -1.0) -> bool:
+func show_line(line_id: String, override_duration: float = -1.0, play_voice: bool = true) -> bool:
 	if not _lines.has(line_id):
 		return false
 	last_line_id = line_id
 	var entry: Dictionary = _lines[line_id]
-	_hide_timer = override_duration if override_duration > 0.0 else float(entry.get("duration", 6.0))
-	# Play real Tamil voice file automatically if present in res://audio/voices/
-	var vpath := str(entry.get("voice_path", ""))
-	if vpath != "" and ResourceLoader.exists(vpath) and DisplayServer.get_name() != "headless":
-		_voice_player.stream = load(vpath) as AudioStream
-		_voice_player.play()
+	var voice_dur := 0.0
+	if play_voice and is_instance_valid(AudioManager):
+		voice_dur = AudioManager.play_dialogue(line_id)
+	var fallback_dur := float(entry.get("duration", 5.5))
+	if override_duration > 0.0:
+		_hide_timer = maxf(override_duration, voice_dur + 0.35)
+	elif voice_dur > 0.1:
+		_hide_timer = voice_dur + 0.45
+	else:
+		_hide_timer = fallback_dur
 	subtitle_shown.emit(entry)
 	return true
 
 func clear_subtitle() -> void:
 	_hide_timer = 0.0
-	if _voice_player and _voice_player.playing:
-		_voice_player.stop()
+	if is_instance_valid(AudioManager):
+		AudioManager.stop_dialogue()
 	subtitle_hidden.emit()
 
 func _process(delta: float) -> void:

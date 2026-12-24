@@ -25,6 +25,8 @@ func _ready() -> void:
 	GameState.toast_requested.connect(_show_toast)
 	SubtitleManager.subtitle_shown.connect(_on_sub_shown)
 	SubtitleManager.subtitle_hidden.connect(_on_sub_hidden)
+	if is_instance_valid(AudioManager):
+		AudioManager.language_changed.connect(func(_l): _refresh_obj())
 	_build()
 	_refresh_obj()
 

@@ -1,6 +1,6 @@
 extends Node3D
-## Living-world NPC with scheduled patrol paths, idle task gesture, conversation turn,
-## and distance-based animation culling (for PC & Android efficiency).
+## Living-world NPC V3: scheduled patrol paths, idle pauses, Speak/Listen gestures,
+## real-time Jaw-bone lip-sync driven by AudioManager dialogue energy, and distance animation culling.
 
 @export var npc_name: String = "Villager"
 @export var model_path: String = "res://assets/models/npc_villager_a.glb"
@@ -11,27 +11,32 @@ extends Node3D
 var _idx: int = 0
 var _wait: float = 0.0
 var _anim_player: AnimationPlayer = null
+var _skel: Skeleton3D = null
+var _jaw_idx: int = -1
 var _model_root: Node3D = null
 var _cur_anim: String = ""
 var _paused_for_talk: bool = false
+var _is_speaker: bool = false
 
 func _ready() -> void:
 	if ResourceLoader.exists(model_path):
 		_model_root = (load(model_path) as PackedScene).instantiate() as Node3D
 		add_child(_model_root)
-		_anim_player = _find_ap(_model_root)
+		_anim_player = _find_class(_model_root, "AnimationPlayer") as AnimationPlayer
+		_skel = _find_class(_model_root, "Skeleton3D") as Skeleton3D
+		_jaw_idx = _skel.find_bone("Jaw") if _skel else -1
 		if _anim_player:
 			for n in _anim_player.get_animation_list():
 				var lo := n.to_lower()
-				if lo == "idle" or lo == "walk":
+				if lo == "idle" or lo == "walk" or lo == "speak" or lo == "listen":
 					_anim_player.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 			_play("Idle")
 
-func _find_ap(n: Node) -> AnimationPlayer:
-	if n is AnimationPlayer:
+func _find_class(n: Node, cls: String) -> Node:
+	if n.get_class() == cls:
 		return n
 	for c in n.get_children():
-		var r := _find_ap(c)
+		var r := _find_class(c, cls)
 		if r:
 			return r
 	return null
@@ -51,19 +56,29 @@ func face_point(world_pos: Vector3) -> void:
 	if Vector2(dir.x, dir.z).length() > 0.05:
 		rotation.y = atan2(dir.x, dir.z)
 
-func set_talking(talking: bool) -> void:
+func set_talking(talking: bool, is_speaker: bool = true) -> void:
 	_paused_for_talk = talking
-	if talking:
-		_play("Interact")
-	else:
+	_is_speaker = talking and is_speaker
+	if not talking:
+		if _skel and _jaw_idx >= 0:
+			_skel.set_bone_pose_rotation(_jaw_idx, Quaternion.IDENTITY)
 		_play("Idle")
+	elif is_speaker:
+		_play("Speak")
+	else:
+		if _skel and _jaw_idx >= 0:
+			_skel.set_bone_pose_rotation(_jaw_idx, Quaternion.IDENTITY)
+		_play("Listen")
 
 func _process(delta: float) -> void:
-	# Distance-based animation culling
 	if is_instance_valid(GameState.player_node):
 		var d := global_position.distance_to(GameState.player_node.global_position)
 		if _anim_player:
-			_anim_player.active = (d < 52.0)
+			_anim_player.active = (d < 56.0)
+	if _is_speaker and _skel and _jaw_idx >= 0:
+		var e: float = AudioManager.get_dialogue_energy()
+		_skel.set_bone_pose_rotation(_jaw_idx, Quaternion(Vector3.RIGHT, e * 0.28))
+
 	if _paused_for_talk or waypoints.size() < 2:
 		return
 	if _wait > 0.0:

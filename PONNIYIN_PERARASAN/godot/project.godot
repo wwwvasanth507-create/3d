@@ -12,8 +12,13 @@ config/icon="res://icon.svg"
 
 GameState="*res://scripts/GameState.gd"
 QualityManager="*res://scripts/QualityManager.gd"
+AudioManager="*res://audio/AudioManager.gd"
 SubtitleManager="*res://scripts/SubtitleManager.gd"
 AmbientAudio="*res://audio/AmbientAudio.gd"
+
+[audio]
+
+buses/default_bus_layout="res://audio/default_bus_layout.tres"
 
 [display]
 

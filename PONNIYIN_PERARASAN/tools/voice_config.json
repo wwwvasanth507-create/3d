@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "license_note": "Both ragunath-ravi/Kokoro-82M-Tamil and hexgrad/Kokoro-82M are Apache 2.0 (commercial & redistribution permitted). Tamil character diversity applies deterministic ffmpeg asetrate/atempo/EQ prosody profiles over the native ta_male voicepack; English uses distinct native neural speaker embeddings.",
+  "models": {
+    "ta": {
+      "repo_id": "ragunath-ravi/Kokoro-82M-Tamil",
+      "config_file": "config.json",
+      "weights_file": "kokoro_tamil_kmodel.pth",
+      "sample_rate": 24000
+    },
+    "en": {
+      "repo_id": "hexgrad/Kokoro-82M",
+      "lang_code": "b",
+      "sample_rate": 24000
+    }
+  },
+  "characters": {
+    "rajaraja": {
+      "voice_description": "Mature royal male — calm, authoritative, warm chest resonance, deliberate kingly cadence.",
+      "ta": { "voice_file": "voices/ta_male.pt", "speed": 0.94, "pitch_semitones": -1.8, "eq_filter": "bass=g=4:f=140,treble=g=-1:f=4500" },
+      "en": { "voice_name": "bm_george", "speed": 0.93, "pitch_semitones": -0.6, "eq_filter": "bass=g=2.5:f=130" }
+    },
+    "veerapandi": {
+      "voice_description": "Mature military officer — respectful, firm, crisp articulation, confident pace.",
+      "ta": { "voice_file": "voices/ta_male.pt", "speed": 1.03, "pitch_semitones": -0.2, "eq_filter": "treble=g=2:f=3200,bass=g=1.5:f=180" },
+      "en": { "voice_name": "bm_daniel", "speed": 1.00, "pitch_semitones": 0.0, "eq_filter": "treble=g=1.5:f=3000" }
+    },
+    "farmer": {
+      "voice_description": "Everyday village farmer — expressive, warm, slightly brighter rustic tone.",
+      "ta": { "voice_file": "voices/ta_male.pt", "speed": 1.01, "pitch_semitones": 1.3, "eq_filter": "treble=g=1.5:f=2600" },
+      "en": { "voice_name": "am_eric", "speed": 1.02, "pitch_semitones": 0.6, "eq_filter": "" }
+    },
+    "elder": {
+      "voice_description": "Respected village elder — slower, measured, gentle warmth.",
+      "ta": { "voice_file": "voices/ta_male.pt", "speed": 0.87, "pitch_semitones": -1.1, "eq_filter": "bass=g=2:f=200,treble=g=-2.5:f=4200" },
+      "en": { "voice_name": "bm_fable", "speed": 0.90, "pitch_semitones": -0.8, "eq_filter": "treble=g=-1.5:f=4500" }
+    },
+    "merchant": {
+      "voice_description": "Merchant — brisk, conversational everyday delivery.",
+      "ta": { "voice_file": "voices/ta_male.pt", "speed": 1.06, "pitch_semitones": 0.8, "eq_filter": "treble=g=2:f=2800" },
+      "en": { "voice_name": "am_liam", "speed": 1.04, "pitch_semitones": 0.2, "eq_filter": "" }
+    },
+    "guard": {
+      "voice_description": "Guard — concise, stern, low projection.",
+      "ta": { "voice_file": "voices/ta_male.pt", "speed": 1.00, "pitch_semitones": -1.4, "eq_filter": "bass=g=3:f=160" },
+      "en": { "voice_name": "am_onyx", "speed": 0.98, "pitch_semitones": 0.0, "eq_filter": "" }
+    },
+    "narrator": {
+      "voice_description": "Historical inscription / delta reconstruction narrator — clear, neutral, steady.",
+      "ta": { "voice_file": "voices/ta_male.pt", "speed": 0.93, "pitch_semitones": 0.2, "eq_filter": "treble=g=1.2:f=3600" },
+      "en": { "voice_name": "bm_lewis", "speed": 0.94, "pitch_semitones": 0.0, "eq_filter": "" }
+    },
+    "villager_female": {
+      "voice_description": "Village woman — natural warm Tamil/English female voicepack.",
+      "ta": { "voice_file": "voices/ta_female.pt", "speed": 0.98, "pitch_semitones": 0.0, "eq_filter": "" },
+      "en": { "voice_name": "af_heart", "speed": 0.98, "pitch_semitones": 0.0, "eq_filter": "" }
+    }
+  },
+  "line_speaker_map": {
+    "veerapandi_1": "veerapandi",
+    "rajaraja_1": "rajaraja",
+    "veerapandi_2": "veerapandi",
+    "villager_concern": "farmer",
+    "canal_fact": "narrator",
+    "stele_fact": "narrator",
+    "training_done": "veerapandi",
+    "elder_complete": "elder"
+  }
+}

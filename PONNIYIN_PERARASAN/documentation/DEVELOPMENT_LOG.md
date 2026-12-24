@@ -25,3 +25,18 @@
 - Verified `test_ponniyin_perarasan.gd` (`TEST_EXIT=0`), `HIGH` **148.8 FPS** (`2,173.2 MB` VRAM), `MEDIUM` **147.1 FPS**, `LOW` **60.0 FPS** cap.
 - Rebuilt & verified `builds/windows/PonniyinPerarasan.exe` (`232.46 MB`, smoke exit `0`) and signed `builds/android/PonniyinPerarasan.apk` (`159.24 MB`, `versionCode=2`, `apksigner` exit `0`).
 - Published 7 required V2 completion reports (`GRAPHICS_V2_COMPLETION_REPORT.md`, `CHARACTER_V2_REPORT.md`, `ENVIRONMENT_V2_REPORT.md`, `MISSION_001_REPORT.md`, `AUDIO_SUBTITLE_REPORT.md`, `PERFORMANCE_V2_REPORT.md`, `KNOWN_ISSUES.md`).
+
+## 2026-12-24 — Production Phase 3: AI Voice + Complete Sound + Realistic World V3 (`0.3.0`)
+- Preserved V2 builds in `backups/v2.0_builds/PonniyinPerarasan_V2.{exe,apk}` and wrote `V3_VISUAL_DEFECT_REPORT.md`, `V3_AUDIO_DEFECT_REPORT.md`, `V3_IMPLEMENTATION_PLAN.md`.
+- Selected and deployed **Apache 2.0** local AI TTS in `C:\Users\wwwva\Tools\tts_venv` (PyTorch `2.16.0+cpu`, `kokoro-0.9.4`, `espeakng-loader`, `imageio-ffmpeg`):
+  - Tamil (`ta`): **`ragunath-ravi/Kokoro-82M-Tamil`** (fine-tuned on `ai4bharat/Rasa`) + character prosody/EQ profiles.
+  - English (`en`): **`hexgrad/Kokoro-82M`** (`bm_george`, `bm_daniel`, `am_eric`, `bm_fable`, `bm_lewis`).
+- Generated **16/16 validated 24 kHz mono OGG voice files** (`tools/generate_all_dialogue_audio.py`, 0 failures, 0% clipping) + manifest `godot/localization/voice_manifest.json`.
+- Generated **20 SFX, 6 seamless ambience loops (incl. 3D emitters), and 8 original *Mohanam*/*Mayamalavagowla* modal soundtrack tracks** (`tools/generate_sfx_and_music.py`).
+- Replaced silent V2 `AmbientAudio.gd` with 6-bus `AudioManager.gd` + `default_bus_layout.tres` (`Master`, `Music`, `Dialogue`, `SFX`, `Ambience`, `UI`), automatic dialogue ducking (`-11 dB` music / `-5 dB` ambience), persistent `AudioSettingsMenu.gd` + language toggle, `AudioTestScene.tscn` VU meter scene, and surface-aware footsteps (`dirt`/`stone`/`wood`).
+- Live Windows 48 kHz audio test (`tests/verify_audio_live.gd`, `AUDIO_LIVE_EXIT=0`): `Master +0.01 dBFS`, `Dialogue -1.83 dBFS`, `SFX -1.15 dBFS`, `UI -6.52 dBFS`, `Ambience -19.95 dBFS`, `Music -21.27 dBFS`.
+- Rebuilt temple (`brihadeeswarar_temple.glb`, `7,372 tris`) & modest *gopuram* (`gopuram_rajarajan.glb`, `2,312 tris`) with stepped *adhishthana* moldings, paired pilasters, *potika* capitals, recessed *devakoshta* niches, *kudu* dormer motifs, and *dvarapala* guardians.
+- Rebuilt all 9 rigged characters with dedicated **`Jaw` lip-sync bone**, **`Speak`/`Listen` animations (21 total on Rajaraja)**, sculpted *paduka* sandals, *udarabandha* waist band, head-balanced water carrier pot, and pulled-forward `HaramUpper`/`HaramLower` beads.
+- Fixed land-water boundary root cause permanently: expanded terrain to `440×440 m` with rolling distant horizon hills, shifted river west (`x = -35.5`) keeping all houses & *ghat_steps* dry, replaced `vnoise` grid-creased shader with **V3.1 6-wave analytical shader (`water_kaveri.gdshader`)**, added flickering oil-lamp flames, incense smoke, dust motes, and wind-sway foliage.
+- Verified `test_ponniyin_perarasan.gd` (`V3_TEST_EXIT=0`), `HIGH` **144.0–153.5 FPS** (`2,193.7 MB` VRAM), `MEDIUM` **156.7 FPS**, `LOW` **60.0 FPS** cap; rebuilt Windows EXE (`238.65 MB`) and signed Android APK (`165.2 MB`, `versionCode=3`, `apksigner` exit `0`).
+- Published `TAMIL_TTS_TEST_REPORT.md`, `VOICE_GENERATION_REPORT.md`, `SOUND_DESIGN_REPORT.md`, and `AUDIO_SYSTEM_TEST_REPORT.md`.

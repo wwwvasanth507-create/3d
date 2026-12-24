@@ -15,6 +15,8 @@ func _ready() -> void:
 func on_hit() -> void:
 	hit_count += 1
 	_shake_timer = 0.32
+	if is_instance_valid(AudioManager):
+		AudioManager.play_sword_impact()
 	GameState.register_training_hit()
 	GameState.toast_requested.emit("வாள் தாக்கம்! / Strike #%d" % hit_count)
 
