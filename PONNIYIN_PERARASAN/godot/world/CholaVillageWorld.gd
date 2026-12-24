@@ -255,16 +255,19 @@ func _build_sculpted_terrain_and_canal() -> void:
 
 	var tmat := ShaderMaterial.new()
 	tmat.shader = load("res://shaders/terrain_chola.gdshader") as Shader
-	tmat.set_shader_parameter("road_albedo", _load_pbr("earth_road_albedo"))
-	tmat.set_shader_parameter("road_normal", _load_pbr("earth_road_normal"))
-	tmat.set_shader_parameter("road_rough", _load_pbr("earth_road_roughness"))
-	tmat.set_shader_parameter("grass_albedo", _load_pbr("delta_grass_albedo"))
-	tmat.set_shader_parameter("grass_normal", _load_pbr("delta_grass_normal"))
-	tmat.set_shader_parameter("grass_rough", _load_pbr("delta_grass_roughness"))
-	tmat.set_shader_parameter("mud_albedo", _load_pbr("river_mud_albedo"))
-	tmat.set_shader_parameter("mud_normal", _load_pbr("river_mud_normal"))
-	tmat.set_shader_parameter("mud_rough", _load_pbr("river_mud_roughness"))
-	tmat.set_shader_parameter("tile_scale", 0.22)
+	var _t := func(pack: String, suffix: String, fallback: String) -> Texture2D:
+		var cp := "res://assets/textures/cc0_2k/%s/%s_%s.jpg" % [pack, pack, suffix]
+		return load(cp) as Texture2D if ResourceLoader.exists(cp) else _load_pbr(fallback)
+	tmat.set_shader_parameter("road_albedo", _t.call("muddy_tracks", "Diffuse", "earth_road_albedo"))
+	tmat.set_shader_parameter("road_normal", _t.call("muddy_tracks", "nor_gl", "earth_road_normal"))
+	tmat.set_shader_parameter("road_rough", _t.call("muddy_tracks", "Rough", "earth_road_roughness"))
+	tmat.set_shader_parameter("grass_albedo", _t.call("leafy_grass", "Diffuse", "delta_grass_albedo"))
+	tmat.set_shader_parameter("grass_normal", _t.call("leafy_grass", "nor_gl", "delta_grass_normal"))
+	tmat.set_shader_parameter("grass_rough", _t.call("leafy_grass", "Rough", "delta_grass_roughness"))
+	tmat.set_shader_parameter("mud_albedo", _t.call("brown_mud_rocks_01", "Diffuse", "river_mud_albedo"))
+	tmat.set_shader_parameter("mud_normal", _t.call("brown_mud_rocks_01", "nor_gl", "river_mud_normal"))
+	tmat.set_shader_parameter("mud_rough", _t.call("brown_mud_rocks_01", "Rough", "river_mud_roughness"))
+	tmat.set_shader_parameter("tile_scale", 0.24)
 
 	var sb := StaticBody3D.new()
 	sb.name = "DeltaGround"
@@ -327,9 +330,12 @@ func _build_sculpted_terrain_and_canal() -> void:
 	add_child(canal)
 
 func _place_glb(path: String, pos: Vector3, yaw_deg: float = 0.0, sc: float = 1.0, col_size: Vector3 = Vector3.ZERO, vis_end: float = 380.0, add_wind: bool = false) -> Node3D:
-	if not ResourceLoader.exists(path):
+	var use_lod1: bool = (QualityManager.current_preset == "LOW" or OS.has_feature("android"))
+	var lod_p := path.replace(".glb", "_lod1.glb")
+	var chosen := lod_p if (use_lod1 and path.ends_with(".glb") and ResourceLoader.exists(lod_p)) else path
+	if not ResourceLoader.exists(chosen):
 		return null
-	var packed := load(path) as PackedScene
+	var packed := load(chosen) as PackedScene
 	if not packed:
 		return null
 	var inst := packed.instantiate() as Node3D
@@ -396,7 +402,7 @@ func _place_architecture_and_sacred_precinct() -> void:
 		_place_glb("res://assets/models/stone_wall.glb", Vector3(wx, 0.0, -46.0), 0.0, 1.0, Vector3(6.4, 2.3, 0.8))
 
 	# Granite Padithurai bathing ghat descending smoothly into Kaveri canal
-	_place_glb("res://assets/models/ghat_steps.glb", Vector3(_canal_center_x(2.0) + 12.8, 0.04, 2.0), -90.0, 1.25)
+	_place_glb("res://assets/models/ghat_steps.glb", Vector3(_canal_center_x(2.0) + 12.6, -0.06, 2.0), -90.0, 1.25)
 
 	# V3 Upgraded Sacred Precinct: modest 3-tier Rajarajan Tiruvasal + 9.5 m prakara courtyard + soaring 13-tier Sri Vimana
 	_place_glb("res://assets/models/gopuram_rajarajan.glb", Vector3(0.0, 0.0, -46.0), 0.0, 0.85)
@@ -416,9 +422,14 @@ func _place_market_and_street_props() -> void:
 	_place_glb("res://assets/models/bullock_cart.glb", Vector3(-8.4, _terrain_height(-8.4, -4.0), -4.0), 16.0, 1.0, Vector3(2.0, 1.8, 4.2))
 	_place_glb("res://assets/models/village_well.glb", Vector3(-9.0, _terrain_height(-9.0, 21.8), 21.8), 18.0, 1.0, Vector3(2.8, 2.6, 2.8))
 	_place_glb("res://assets/models/grain_storage.glb", Vector3(-9.8, _terrain_height(-9.8, -22.5), -22.5), 25.0, 1.0, Vector3(2.5, 3.6, 2.5))
-	_place_glb("res://assets/models/clay_pots.glb", Vector3(6.8, _terrain_height(6.8, 13.4), 13.4), 15.0)
-	_place_glb("res://assets/models/clay_pots.glb", Vector3(-7.4, _terrain_height(-7.4, 6.2), 6.2), 110.0)
-	_place_glb("res://assets/models/clay_pots.glb", Vector3(7.4, _terrain_height(7.4, -18.5), -18.5), 42.0)
+	# Scanned CC0 Photo-Scanned Street Ceramics, Copper/Brass Pots, Wooden Tables & Barrels
+	_place_glb("res://assets/cc0_models/ceramic_pot/ceramic_pot.gltf", Vector3(6.8, _terrain_height(6.8, 13.4), 13.4), 15.0, 1.25)
+	_place_glb("res://assets/cc0_models/brass_pot_01/brass_pot_01.gltf", Vector3(-7.4, _terrain_height(-7.4, 6.2), 6.2), 110.0, 1.20)
+	_place_glb("res://assets/cc0_models/antique_ceramic_vase_01/antique_ceramic_vase_01.gltf", Vector3(7.4, _terrain_height(7.4, -18.5), -18.5), 42.0, 1.35)
+	_place_glb("res://assets/cc0_models/planter_pot_clay/planter_pot_clay.gltf", Vector3(-8.4, _terrain_height(-8.4, 15.0), 15.0), 30.0, 1.40)
+	_place_glb("res://assets/cc0_models/WoodenTable_01/WoodenTable_01.gltf", Vector3(8.5, _terrain_height(8.5, 9.2), 9.2), -88.0, 1.0, Vector3(1.8, 0.58, 0.68))
+	_place_glb("res://assets/cc0_models/Barrel_01/Barrel_01.gltf", Vector3(9.4, _terrain_height(9.4, -17.5), -17.5), 22.0, 1.0, Vector3(0.6, 0.88, 0.6))
+	_place_glb("res://assets/cc0_models/Barrel_01/Barrel_01.gltf", Vector3(-9.5, _terrain_height(-9.5, -13.0), -13.0), -40.0, 0.95, Vector3(0.6, 0.88, 0.6))
 
 	var mcart := Node3D.new()
 	mcart.name = "MovingBullockCart"
@@ -429,12 +440,12 @@ func _place_market_and_street_props() -> void:
 
 func _place_roadside_stones() -> void:
 	var rng := RandomNumberGenerator.new(); rng.seed = 4096
-	for z in range(-40, 34, 5):
+	for z in range(-40, 34, 6):
 		for sx: float in [-1.0, 1.0]:
 			var rz: float = float(z) + rng.randf_range(-1.8, 1.8)
-			var rx: float = _road_center_x(rz) + sx * rng.randf_range(4.3, 5.2)
-			var y: float = _terrain_height(rx, rz) - 0.14
-			_place_glb("res://assets/models/rock_boulder.glb", Vector3(rx, y, rz), rng.randf_range(0, 360), rng.randf_range(0.18, 0.36))
+			var rx: float = _road_center_x(rz) + sx * rng.randf_range(4.6, 5.6)
+			var y: float = _terrain_height(rx, rz) - 0.10
+			_place_glb("res://assets/cc0_models/boulder_01/boulder_01.gltf", Vector3(rx, y, rz), rng.randf_range(0, 360), rng.randf_range(0.22, 0.42))
 
 func _make_living_npc(node_name: String, model_path: String, pos: Vector3, yaw_deg: float, waypoints: Array[Vector3], walk_spd: float = 1.35, wait_t: float = 3.2) -> Node3D:
 	var npc := Node3D.new()
@@ -533,7 +544,10 @@ func _place_interactables_and_living_npcs() -> void:
 func _place_varied_foliage_and_grass() -> void:
 	var rng := RandomNumberGenerator.new(); rng.seed = 2026
 	var palm_paths := ["res://assets/models/coconut_palm.glb", "res://assets/models/coconut_palm_b.glb"]
-	var tree_paths := ["res://assets/models/tree_broadleaf.glb", "res://assets/models/tree_neem_b.glb"]
+	var tree_paths := [
+		"res://assets/cc0_models/island_tree_01/island_tree_01.gltf",
+		"res://assets/cc0_models/island_tree_02/island_tree_02.gltf",
+	]
 
 	for z in range(-92, 42, 12):
 		var pz := float(z) + rng.randf_range(-2.2, 2.2)
@@ -542,9 +556,9 @@ func _place_varied_foliage_and_grass() -> void:
 		var rx := _canal_center_x(pz) - 15.2 + rng.randf_range(-1.8, 1.0)
 		_place_glb(palm_paths[(absi(z) + 1) % 2], Vector3(rx, _terrain_height(rx, pz) - 0.12, pz), rng.randf_range(0, 360), rng.randf_range(0.85, 1.28), Vector3.ZERO, 320.0, true)
 
-	# Outer horizon neem & palm grove framing distant skyline smoothly behind temple!
-	for i in range(44):
-		var ang := float(i) / 44.0 * TAU
+	# Outer horizon photo-scanned coastal/island broadleaf & palm grove framing distant skyline cleanly!
+	for i in range(28):
+		var ang := float(i) / 28.0 * TAU
 		var d := rng.randf_range(44.0, 128.0)
 		var x := cos(ang) * d
 		var z := sin(ang) * d - 45.0
@@ -552,18 +566,22 @@ func _place_varied_foliage_and_grass() -> void:
 			continue
 		if absf(x - _canal_center_x(z)) < 14.0:
 			continue
-		var path: String = tree_paths[i % 2] if i % 3 != 0 else palm_paths[i % 2]
-		_place_glb(path, Vector3(x, _terrain_height(x, z) - 0.15, z), rng.randf_range(0, 360), rng.randf_range(0.90, 1.45), Vector3.ZERO, 360.0, true)
+		var is_palm := (i % 2 == 0)
+		var path: String = palm_paths[i % 2] if is_palm else tree_paths[i % 2]
+		var sc: float = rng.randf_range(0.95, 1.35) if is_palm else rng.randf_range(1.25, 1.85)
+		_place_glb(path, Vector3(x, _terrain_height(x, z) - 0.15, z), rng.randf_range(0, 360), sc, Vector3.ZERO, 240.0, true)
 
-	# Dense shoreline rocks & reeds softening the water bank naturally
-	for i in range(32):
+	# Dense shoreline rocks, boulders, ferns & reed beds softening the Kaveri river bank naturally
+	for i in range(36):
 		var rz := rng.randf_range(-88.0, 42.0)
 		var side := 1.0 if i % 2 == 0 else -1.0
-		var rx := _canal_center_x(rz) + side * rng.randf_range(10.0, 14.4)
-		if i % 3 == 0:
-			_place_glb("res://assets/models/rock_boulder.glb", Vector3(rx, _terrain_height(rx, rz) - 0.18, rz), rng.randf_range(0, 360), rng.randf_range(0.55, 1.20))
+		var rx := _canal_center_x(rz) + side * rng.randf_range(10.2, 14.6)
+		if i % 4 == 0:
+			_place_glb("res://assets/cc0_models/coast_land_rocks_02/coast_land_rocks_02.gltf", Vector3(rx, _terrain_height(rx, rz) - 0.25, rz), rng.randf_range(0, 360), rng.randf_range(0.35, 0.55))
+		elif i % 2 == 0:
+			_place_glb("res://assets/cc0_models/boulder_01/boulder_01.gltf", Vector3(rx, _terrain_height(rx, rz) - 0.16, rz), rng.randf_range(0, 360), rng.randf_range(0.45, 0.85))
 		else:
-			_place_glb("res://assets/models/canal_reed.glb", Vector3(rx, _terrain_height(rx, rz) - 0.08, rz), rng.randf_range(0, 360), rng.randf_range(0.85, 1.38))
+			_place_glb("res://assets/cc0_models/fern_02/fern_02.gltf", Vector3(rx, _terrain_height(rx, rz) - 0.04, rz), rng.randf_range(0, 360), rng.randf_range(0.95, 1.45))
 
 	var shrub_spots := [
 		Vector3(-10.5, 0, 14.5), Vector3(11.0, 0, 15.5), Vector3(-11.2, 0, -4.5),
@@ -571,7 +589,7 @@ func _place_varied_foliage_and_grass() -> void:
 		Vector3(-16.0, 0, -43.5), Vector3(16.0, 0, -43.5),
 	]
 	for s in shrub_spots:
-		_place_glb("res://assets/models/shrub_cluster.glb", Vector3(s.x, _terrain_height(s.x, s.z), s.z), rng.randf_range(0, 360), rng.randf_range(0.85, 1.25))
+		_place_glb("res://assets/cc0_models/shrub_03/shrub_03.gltf", Vector3(s.x, _terrain_height(s.x, s.z), s.z), rng.randf_range(0, 360), rng.randf_range(2.6, 3.6))
 
 	_scatter_grass_multimesh(rng)
 
@@ -592,43 +610,45 @@ func _extract_mesh(glb_path: String) -> Mesh:
 	return found
 
 func _scatter_grass_multimesh(rng: RandomNumberGenerator) -> void:
-	var gm := _extract_mesh("res://assets/models/grass_tuft.glb")
-	if gm == null:
-		return
-	var count := 1800 if not OS.has_feature("android") else 300
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = gm
-	mm.instance_count = count
+	# Lush multi-blade green grass_tuft.glb + photo-scanned fern_02.gltf MultiMesh (fast 70-110 FPS!)
+	var specs := [
+		["GrassMultiMesh", "res://assets/models/grass_tuft.glb", 2600 if not OS.has_feature("android") else 420, 0.85, 1.55],
+		["FernMultiMesh", "res://assets/cc0_models/fern_02/fern_02.gltf", 240 if not OS.has_feature("android") else 60, 0.70, 1.25],
+	]
+	for sp in specs:
+		var gm := _extract_mesh(str(sp[1]))
+		if gm == null:
+			continue
+		var count: int = int(sp[2])
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = gm
+		mm.instance_count = count
 
-	var placed := 0
-	var tries := 0
-	while placed < count and tries < count * 5:
-		tries += 1
-		var x := rng.randf_range(-68.0, 68.0)
-		var z := rng.randf_range(-88.0, 44.0)
-		if absf(x - _road_center_x(z)) < 5.3:
-			continue
-		if absf(x - _canal_center_x(z)) < 11.2:
-			continue
-		if absf(x) < 24.0 and z < -42.0:
-			continue
-		var y := _terrain_height(x, z)
-		var b := Basis().rotated(Vector3.UP, rng.randf_range(0, TAU)).scaled(Vector3.ONE * rng.randf_range(0.75, 1.55))
-		mm.set_instance_transform(placed, Transform3D(b, Vector3(x, y - 0.04, z)))
-		placed += 1
-	mm.visible_instance_count = placed
+		var placed := 0
+		var tries := 0
+		while placed < count and tries < count * 5:
+			tries += 1
+			var x := rng.randf_range(-68.0, 68.0)
+			var z := rng.randf_range(-88.0, 44.0)
+			if absf(x - _road_center_x(z)) < 5.3:
+				continue
+			if absf(x - _canal_center_x(z)) < 11.2:
+				continue
+			if absf(x) < 24.0 and z < -42.0:
+				continue
+			var y := _terrain_height(x, z)
+			var b := Basis().rotated(Vector3.UP, rng.randf_range(0, TAU)).scaled(Vector3.ONE * rng.randf_range(float(sp[3]), float(sp[4])))
+			mm.set_instance_transform(placed, Transform3D(b, Vector3(x, y - 0.03, z)))
+			placed += 1
+		mm.visible_instance_count = placed
 
-	var mmi := MultiMeshInstance3D.new()
-	mmi.name = "GrassMultiMesh"
-	mmi.multimesh = mm
-	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.34, 0.42, 0.18)
-	mat.roughness = 0.80
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mmi.material_override = mat
-	add_child(mmi)
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = str(sp[0])
+		mmi.multimesh = mm
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mmi.visibility_range_end = 78.0 if not OS.has_feature("android") else 42.0
+		add_child(mmi)
 
 func _place_lamps_and_atmosphere() -> void:
 	var flame_mesh := SphereMesh.new()

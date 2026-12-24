@@ -23,10 +23,10 @@ void fragment() {
 	float sum = max(w.r + w.g + w.b, 0.001);
 	w /= sum;
 
-	// Dual-scale sampling eliminates visible texture tiling across wide vistas!
-	vec3 r_alb = mix(texture(road_albedo, uv_fine).rgb, texture(road_albedo, uv_macro).rgb, 0.35);
-	vec3 g_alb = mix(texture(grass_albedo, uv_fine).rgb, texture(grass_albedo, uv_macro).rgb, 0.35);
-	vec3 m_alb = mix(texture(mud_albedo, uv_fine).rgb, texture(mud_albedo, uv_macro).rgb, 0.32);
+	// Dual-scale sampling + rich Kaveri delta botanical tint eliminates sand/pale cast!
+	vec3 r_alb = mix(texture(road_albedo, uv_fine).rgb, texture(road_albedo, uv_macro).rgb, 0.35) * vec3(0.88, 0.76, 0.64);
+	vec3 g_alb = mix(texture(grass_albedo, uv_fine).rgb, texture(grass_albedo, uv_macro).rgb, 0.35) * vec3(0.38, 0.68, 0.25);
+	vec3 m_alb = mix(texture(mud_albedo, uv_fine).rgb, texture(mud_albedo, uv_macro).rgb, 0.32) * vec3(0.56, 0.49, 0.40);
 
 	vec3 alb = r_alb * w.r + g_alb * w.g + m_alb * w.b;
 	vec3 nrm = texture(road_normal, uv_fine).rgb * w.r + texture(grass_normal, uv_fine).rgb * w.g + texture(mud_normal, uv_fine).rgb * w.b;

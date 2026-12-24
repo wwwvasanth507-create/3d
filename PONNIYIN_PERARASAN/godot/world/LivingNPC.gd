@@ -19,8 +19,11 @@ var _paused_for_talk: bool = false
 var _is_speaker: bool = false
 
 func _ready() -> void:
-	if ResourceLoader.exists(model_path):
-		_model_root = (load(model_path) as PackedScene).instantiate() as Node3D
+	var use_lod1: bool = (QualityManager.current_preset == "LOW" or OS.has_feature("android"))
+	var lod_p := model_path.replace(".glb", "_lod1.glb")
+	var target_p := lod_p if (use_lod1 and ResourceLoader.exists(lod_p)) else model_path
+	if ResourceLoader.exists(target_p):
+		_model_root = (load(target_p) as PackedScene).instantiate() as Node3D
 		add_child(_model_root)
 		_anim_player = _find_class(_model_root, "AnimationPlayer") as AnimationPlayer
 		_skel = _find_class(_model_root, "Skeleton3D") as Skeleton3D

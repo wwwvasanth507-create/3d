@@ -81,6 +81,10 @@ func swap_appearance(variant_idx: int, forced_yaw: float = NAN) -> void:
 		_jaw_idx = -1
 		_current_anim = ""
 	var mp: String = GameState.APPEARANCE_MODELS[clampi(variant_idx, 0, GameState.APPEARANCE_MODELS.size() - 1)]
+	var use_lod1: bool = (QualityManager.current_preset == "LOW" or OS.has_feature("android"))
+	var lod_p := mp.replace(".glb", "_lod1.glb")
+	if use_lod1 and ResourceLoader.exists(lod_p):
+		mp = lod_p
 	if not ResourceLoader.exists(mp):
 		return
 	var packed := load(mp) as PackedScene
