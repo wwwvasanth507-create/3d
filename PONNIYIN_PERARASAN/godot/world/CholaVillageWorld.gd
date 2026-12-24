@@ -86,10 +86,22 @@ func _setup_world_audio() -> void:
 	var t_aud := Node3D.new(); t_aud.position = Vector3(0.0, 3.0, -52.0)
 	add_child(t_aud)
 	AudioManager.create_3d_emitter(t_aud, "res://audio/ambience/temple_sacred.ogg", 48.0, -1.0, "Ambience")
-	# 3D gentle market murmur near stalls
+	# 3D market bazaar murmur + distant villager voices
 	var m_aud := Node3D.new(); m_aud.position = Vector3(8.5, 1.5, -5.0)
 	add_child(m_aud)
 	AudioManager.create_3d_emitter(m_aud, "res://audio/ambience/market_murmur.ogg", 26.0, -4.0, "Ambience")
+	AudioManager.create_3d_emitter(m_aud, "res://audio/ambience/village_voices.ogg", 28.0, -5.5, "Ambience")
+	# 3D agricultural activity near eastern farming plots & NPC_Farmer
+	var f_aud := Node3D.new(); f_aud.position = Vector3(7.0, 1.0, 9.5)
+	add_child(f_aud)
+	AudioManager.create_3d_emitter(f_aud, "res://audio/ambience/farm_activity.ogg", 22.0, -4.0, "Ambience")
+	# 3D delta birdsong & wind breeze across coconut grove & avenue
+	var b_aud := Node3D.new(); b_aud.position = Vector3(-12.0, 4.5, 8.0)
+	add_child(b_aud)
+	AudioManager.create_3d_emitter(b_aud, "res://audio/ambience/birds_dawn.ogg", 42.0, -4.5, "Ambience")
+	var w_aud := Node3D.new(); w_aud.position = Vector3(0.0, 4.0, -12.0)
+	add_child(w_aud)
+	AudioManager.create_3d_emitter(w_aud, "res://audio/ambience/wind_breeze.ogg", 56.0, -6.5, "Ambience")
 
 func _on_time_changed(tp: String) -> void:
 	if not is_instance_valid(AudioManager):
@@ -442,7 +454,23 @@ func _place_market_and_street_props() -> void:
 	_place_glb("res://assets/models/produce_baskets.glb", Vector3(-7.0, _terrain_height(-7.0, 1.8), 1.8), 64.0, 0.96)
 	_place_glb("res://assets/models/wood_bench.glb", Vector3(-6.8, _terrain_height(-6.8, 12.6), 12.6), 88.0, 1.0)
 	_place_glb("res://assets/models/wood_bench.glb", Vector3(7.1, _terrain_height(7.1, 11.4), 11.4), -90.0, 1.0)
-	_place_glb("res://assets/models/bullock_cart.glb", Vector3(-8.4, _terrain_height(-8.4, -4.0), -4.0), 16.0, 1.0, Vector3(2.0, 1.8, 4.2))
+	var pcart := CharacterBody3D.new()
+	pcart.name = "ParkedBullockCart"
+	pcart.position = Vector3(-5.8, _terrain_height(-5.8, -11.5), -11.5)
+	pcart.rotation_degrees = Vector3(0.0, 6.0, 0.0)
+	pcart.set_script(load("res://world/ParkedCart.gd"))
+	add_child(pcart)
+	var pcart_trig := Node3D.new()
+	pcart_trig.name = "ParkedCart_Interact"
+	# Trigger sits behind/beside handle OUTSIDE wheel & bed colliders (Z=-1.86)
+	pcart_trig.position = Vector3(0.0, 0.9, -1.65)
+	pcart_trig.add_to_group("interactable")
+	pcart_trig.set_meta("prompt_text", "மாட்டு வண்டி — தள்ள / Push or Guide Cart")
+	pcart_trig.set_script(preload("res://scripts/InteractTrigger.gd"))
+	pcart_trig.on_interact_cb = func():
+		if is_instance_valid(_player) and _player.has_method("enter_push_cart"):
+			_player.enter_push_cart(pcart)
+	pcart.add_child(pcart_trig)
 	_place_glb("res://assets/models/village_well.glb", Vector3(-9.0, _terrain_height(-9.0, 21.8), 21.8), 18.0, 1.0, Vector3(2.8, 2.6, 2.8))
 	_place_glb("res://assets/models/grain_storage.glb", Vector3(-9.8, _terrain_height(-9.8, -22.5), -22.5), 25.0, 1.0, Vector3(2.5, 3.6, 2.5))
 	# Scanned CC0 Photo-Scanned Street Ceramics, Copper/Brass Pots, Wooden Tables & Barrels
@@ -453,13 +481,30 @@ func _place_market_and_street_props() -> void:
 	_place_glb("res://assets/cc0_models/WoodenTable_01/WoodenTable_01.gltf", Vector3(8.5, _terrain_height(8.5, 9.2), 9.2), -88.0, 1.0, Vector3(1.8, 0.58, 0.68))
 	_place_glb("res://assets/cc0_models/Barrel_01/Barrel_01.gltf", Vector3(9.4, _terrain_height(9.4, -17.5), -17.5), 22.0, 1.0, Vector3(0.6, 0.88, 0.6))
 	_place_glb("res://assets/cc0_models/Barrel_01/Barrel_01.gltf", Vector3(-9.5, _terrain_height(-9.5, -13.0), -13.0), -40.0, 0.95, Vector3(0.6, 0.88, 0.6))
+	# Grounded village agricultural & household clusters (agricultural containers, baskets, pots, roadside stepping stones)
+	_place_glb("res://assets/models/produce_baskets.glb", Vector3(6.8, _terrain_height(6.8, 10.6), 10.6), 28.0, 1.0)
+	_place_glb("res://assets/models/produce_baskets.glb", Vector3(-7.4, _terrain_height(-7.4, -22.2), -22.2), -45.0, 1.05)
+	_place_glb("res://assets/models/cloth_bundles.glb", Vector3(11.0, _terrain_height(11.0, -5.8), -5.8), 90.0, 0.92)
+	_place_glb("res://assets/cc0_models/ceramic_pot/ceramic_pot.gltf", Vector3(-10.2, _terrain_height(-10.2, 20.4), 20.4), 75.0, 1.2)
+	_place_glb("res://assets/cc0_models/brass_pot_01/brass_pot_01.gltf", Vector3(10.6, _terrain_height(10.6, 7.6), 7.6), -30.0, 1.15)
+	_place_glb("res://assets/models/wood_bench.glb", Vector3(-9.8, _terrain_height(-9.8, -8.8), -8.8), 86.0, 1.0)
 
-	var mcart := Node3D.new()
+	var mcart := AnimatableBody3D.new()
 	mcart.name = "MovingBullockCart"
 	mcart.set_script(load("res://world/MovingCart.gd"))
 	add_child(mcart)
 	if is_instance_valid(AudioManager):
-		AudioManager.create_3d_emitter(mcart, "res://audio/ambience/cart_creak.ogg", 22.0, -3.5, "Ambience")
+		mcart._creak_audio = AudioManager.create_3d_emitter(mcart, "res://audio/ambience/cart_creak.ogg", 22.0, -4.5, "Ambience")
+	var mcart_trig := Node3D.new()
+	mcart_trig.name = "MovingCart_Interact"
+	mcart_trig.position = Vector3(-1.35, 0.9, -0.35)
+	mcart_trig.add_to_group("interactable")
+	mcart_trig.set_meta("prompt_text", "சரக்கு வண்டி — பார்வையிடு / Inspect Grain Cart")
+	mcart_trig.set_script(preload("res://scripts/InteractTrigger.gd"))
+	mcart_trig.on_interact_cb = func():
+		mcart.pause_for_inspection(5.0)
+		SubtitleManager.show_line("canal_fact")
+	mcart.add_child(mcart_trig)
 
 func _place_roadside_stones() -> void:
 	var rng := RandomNumberGenerator.new(); rng.seed = 4096
@@ -470,13 +515,18 @@ func _place_roadside_stones() -> void:
 			var y: float = _terrain_height(rx, rz) - 0.10
 			_place_glb("res://assets/cc0_models/boulder_01/boulder_01.gltf", Vector3(rx, y, rz), rng.randf_range(0, 360), rng.randf_range(0.22, 0.42))
 
-func _make_living_npc(node_name: String, model_path: String, pos: Vector3, yaw_deg: float, waypoints: Array[Vector3], walk_spd: float = 1.35, wait_t: float = 3.2) -> Node3D:
-	var npc := Node3D.new()
+func _make_living_npc(node_name: String, model_path: String, pos: Vector3, yaw_deg: float, waypoints: Array[Vector3], walk_spd: float = 1.35, wait_t: float = 3.2, role: String = "villager", carry_prop: String = "", sched_m: Array[Vector3] = [], sched_d: Array[Vector3] = [], sched_e: Array[Vector3] = []) -> CharacterBody3D:
+	var npc := CharacterBody3D.new()
 	npc.name = node_name
 	npc.set_script(load("res://world/LivingNPC.gd"))
 	npc.model_path = model_path
 	npc.npc_name = node_name
+	npc.npc_role = role
+	npc.carry_prop_path = carry_prop
 	npc.waypoints = waypoints
+	npc.schedule_morning = sched_m
+	npc.schedule_day = sched_d
+	npc.schedule_evening = sched_e
 	npc.walk_speed = walk_spd
 	npc.task_wait = wait_t
 	npc.position = pos
@@ -533,11 +583,16 @@ func _place_interactables_and_living_npcs() -> void:
 			GameState.advance_mission(1)
 	)
 
-	var farmer_pts: Array[Vector3] = [Vector3(5.6, 0.02, 10.6), Vector3(5.2, 0.02, 7.2)]
-	var farmer := _make_living_npc("NPC_Farmer", "res://assets/models/npc_farmer.glb", farmer_pts[0], -110.0, farmer_pts, 1.05, 5.5)
-	_attach_interact(farmer, "ஊர் உழவர் — பேச / Village Farmer", func():
+	var farmer_pts: Array[Vector3] = [Vector3(6.4, 0.02, 10.6), Vector3(6.2, 0.02, 7.6)]
+	var farmer_ev: Array[Vector3] = [Vector3(10.8, 0.02, 7.2), Vector3(6.4, 0.02, 10.6)]
+	var farmer := _make_living_npc("NPC_Farmer", "res://assets/models/npc_farmer.glb", farmer_pts[0], -110.0, farmer_pts, 1.05, 6.0, "farmer", "", farmer_pts, farmer_pts, farmer_ev)
+	_attach_interact(farmer, "ஊர் உழவர் — பேச / Talk with Village Farmer", func():
 		if is_instance_valid(_cinematic) and is_instance_valid(_player) and DisplayServer.get_name() != "headless":
-			_cinematic.play_npc_dialogue(_player, farmer, [{"line": "villager_concern", "speaker": "captain"}], "village_exploration", func():
+			_cinematic.play_npc_dialogue(_player, farmer, [
+				{"line": "villager_concern", "speaker": "captain"},
+				{"line": "rajaraja_farmer_reply", "speaker": "player"},
+				{"line": "farmer_daily_2", "speaker": "captain"},
+			], "village_exploration", func():
 				if GameState.mission_stage <= 1:
 					GameState.advance_mission(2)
 			)
@@ -547,16 +602,32 @@ func _place_interactables_and_living_npcs() -> void:
 				GameState.advance_mission(2)
 	)
 
-	var merch_pts: Array[Vector3] = [Vector3(7.6, 0.02, -2.5), Vector3(7.9, 0.02, -13.0)]
-	_make_living_npc("NPC_Merchant", "res://assets/models/npc_merchant.glb", merch_pts[0], -92.0, merch_pts, 1.25, 6.0)
+	var merch_pts: Array[Vector3] = [Vector3(7.4, 0.02, -1.6), Vector3(7.5, 0.02, -3.2)]
+	var merch_ev: Array[Vector3] = [Vector3(10.8, 0.02, -5.8), Vector3(7.4, 0.02, -1.6)]
+	_make_living_npc("NPC_Merchant", "res://assets/models/npc_merchant.glb", merch_pts[0], -92.0, merch_pts, 1.15, 7.5, "merchant", "", merch_pts, merch_pts, merch_ev)
+	var merch2_pts: Array[Vector3] = [Vector3(7.7, 0.02, -14.2), Vector3(7.8, 0.02, -16.0)]
+	_make_living_npc("NPC_Merchant2", "res://assets/models/npc_merchant.glb", merch2_pts[0], -86.0, merch2_pts, 1.10, 7.0, "merchant")
 
-	var wc_pts: Array[Vector3] = [Vector3(_canal_center_x(2.0) + 14.0, 0.04, 2.0), Vector3(-11.0, 0.02, 16.0), Vector3(-8.4, 0.02, 20.4)]
-	_make_living_npc("NPC_WaterCarrier", "res://assets/models/npc_water_carrier.glb", wc_pts[1], 165.0, wc_pts, 1.15, 4.0)
+	var wc_pts: Array[Vector3] = [Vector3(_canal_center_x(2.0) + 14.0, 0.04, 2.0), Vector3(-11.0, 0.02, 16.0), Vector3(-7.4, 0.02, 21.8)]
+	_make_living_npc("NPC_WaterCarrier", "res://assets/models/npc_water_carrier.glb", wc_pts[1], 165.0, wc_pts, 1.15, 4.0, "water_carrier")
 
-	var vil_pts: Array[Vector3] = [Vector3(-4.8, 0.02, 11.5), Vector3(-4.6, 0.02, -9.5), Vector3(-4.8, 0.02, -24.0)]
-	_make_living_npc("NPC_Villager", "res://assets/models/npc_villager_a.glb", vil_pts[0], 180.0, vil_pts, 1.35, 3.8)
+	# Basket carrier walking between grain storage and stalls; worker hauling clay jar near cart/yard
+	var bc_pts: Array[Vector3] = [Vector3(-7.4, 0.02, -21.0), Vector3(-5.0, 0.02, -14.5), Vector3(6.8, 0.02, -13.6)]
+	_make_living_npc("NPC_BasketCarrier", "res://assets/models/npc_villager_a.glb", bc_pts[0], 120.0, bc_pts, 1.20, 4.2, "basket_carrier", "res://assets/models/carry_basket.glb")
+	var wk_pts: Array[Vector3] = [Vector3(-5.2, 0.02, -6.2), Vector3(-5.0, 0.02, -1.6), Vector3(-6.8, 0.02, 1.8)]
+	_make_living_npc("NPC_Worker", "res://assets/models/npc_farmer.glb", wk_pts[0], 25.0, wk_pts, 1.15, 4.8, "worker", "res://assets/models/carry_basket.glb")
 
-	var elder := _make_living_npc("NPC_ElderKandan", "res://assets/models/npc_character.glb", Vector3(3.8, 0.02, -37.5), -18.0, [])
+	# Patrolling Chola guards & small village conversation pair
+	var g1_pts: Array[Vector3] = [Vector3(-4.2, 0.02, 18.0), Vector3(-4.2, 0.02, -8.0), Vector3(-4.2, 0.02, -32.0)]
+	_make_living_npc("NPC_Guard1", "res://assets/models/chola_guard.glb", g1_pts[1], 0.0, g1_pts, 1.25, 4.5, "guard")
+	var g2_pts: Array[Vector3] = [Vector3(4.2, 0.02, -12.0), Vector3(4.2, 0.02, -38.5)]
+	_make_living_npc("NPC_Guard2", "res://assets/models/chola_guard.glb", g2_pts[1], 180.0, g2_pts, 1.20, 5.5, "guard")
+
+	var vil_pts: Array[Vector3] = [Vector3(-6.2, 0.02, 11.5), Vector3(-5.6, 0.02, 7.6), Vector3(-5.4, 0.02, -10.5)]
+	_make_living_npc("NPC_Villager", "res://assets/models/npc_villager_a.glb", vil_pts[0], 95.0, vil_pts, 1.30, 5.0, "villager")
+	_make_living_npc("NPC_VillagerB", "res://assets/models/npc_villager_a.glb", Vector3(-6.2, 0.02, 12.9), 175.0, [], 1.0, 6.0, "merchant")
+
+	var elder := _make_living_npc("NPC_ElderKandan", "res://assets/models/npc_character.glb", Vector3(3.8, 0.02, -37.5), -18.0, [], 1.0, 4.0, "elder")
 	_attach_interact(elder, "பெரியவர் கந்தன் — பேச / Elder Kandan", func():
 		if is_instance_valid(_cinematic) and is_instance_valid(_player) and DisplayServer.get_name() != "headless":
 			_cinematic.play_npc_dialogue(_player, elder, [{"line": "elder_complete", "speaker": "captain"}], "mission_complete", func():

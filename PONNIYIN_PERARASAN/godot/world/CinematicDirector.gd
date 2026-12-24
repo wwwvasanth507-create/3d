@@ -41,6 +41,24 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.physical_keycode == KEY_SPACE or event.physical_keycode == KEY_ENTER or event.physical_keycode == KEY_KP_ENTER:
 			skip_active()
 			get_viewport().set_input_as_handled()
+		elif event.physical_keycode == KEY_E and _mode == "dialogue":
+			advance_shot()
+			get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and _mode == "dialogue":
+		advance_shot()
+		get_viewport().set_input_as_handled()
+
+func advance_shot() -> void:
+	if _mode == "" or _shots.is_empty():
+		return
+	if is_instance_valid(AudioManager):
+		AudioManager.stop_dialogue()
+	_shot_idx += 1
+	_t = 0.0
+	if _shot_idx >= _shots.size():
+		_finish()
+	else:
+		_enter_shot(_shot_idx)
 
 func play_intro_sequence(player: CharacterBody3D) -> void:
 	if not is_instance_valid(player):

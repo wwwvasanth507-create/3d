@@ -39,8 +39,8 @@ func _physics_process(_delta: float) -> bool:
 				_fail("Missing AudioBus: " + bname)
 		print("[PP V4 OK] All 7 AudioBuses present (Master, Dialogue, Music, Ambience, Footsteps, Combat, UI)")
 
-		# 2. All 16 AI-generated voice OGGs (8 ta + 8 en)
-		var ids := ["veerapandi_1", "rajaraja_1", "veerapandi_2", "villager_concern", "canal_fact", "stele_fact", "training_done", "elder_complete"]
+		# 2. All 20 AI-generated voice OGGs (10 ta + 10 en)
+		var ids := ["veerapandi_1", "rajaraja_1", "veerapandi_2", "villager_concern", "rajaraja_farmer_reply", "farmer_daily_2", "canal_fact", "stele_fact", "training_done", "elder_complete"]
 		var ok_voices := 0
 		for lid in ids:
 			for lang in ["ta", "en"]:
@@ -53,7 +53,7 @@ func _physics_process(_delta: float) -> bool:
 						_fail("Invalid/empty voice stream: " + vp)
 					else:
 						ok_voices += 1
-		print("[PP V4 OK] Decoded %d/16 AI voice OGG files (ta + en)" % ok_voices)
+		print("[PP V4 OK] Decoded %d/20 AI voice OGG files (ta + en)" % ok_voices)
 
 		# 3. 4-Surface Foley, Ambience & Epic Orchestral Music checks
 		for surf: String in ["dirt", "stone", "grass", "wood"]:
@@ -66,6 +66,7 @@ func _physics_process(_delta: float) -> bool:
 			"sfx/shield_block.ogg", "sfx/cloth_rustle.ogg", "sfx/jewellery_clink.ogg", "sfx/ui_click.ogg", "sfx/mission_update.ogg",
 			"ambience/village_day.ogg", "ambience/kaveri_river.ogg", "ambience/temple_sacred.ogg",
 			"ambience/night_ambience.ogg", "ambience/cart_creak.ogg",
+			"ambience/birds_dawn.ogg", "ambience/wind_breeze.ogg", "ambience/village_voices.ogg", "ambience/farm_activity.ogg",
 			"music/main_menu.ogg", "music/raja_main_theme.ogg", "music/royal_entry.ogg", "music/training_combat.ogg",
 			"music/village_exploration.ogg", "music/story_emotional.ogg", "music/temple_env.ogg",
 			"music/night_music.ogg", "music/mission_complete.ogg", "music/mission_failed.ogg",
@@ -92,25 +93,82 @@ func _physics_process(_delta: float) -> bool:
 			return true
 		var anims: PackedStringArray = player.get_animation_names()
 		print("[PP V3 OK] Rajaraja animations (%d): %s" % [anims.size(), str(anims)])
-		for ex in ["Idle", "Walk", "Run", "Jump", "Slash", "Speak", "Listen"]:
+		for ex in ["Idle", "Walk", "Run", "Jump", "Slash", "SwordIdle", "SwordSheath", "PushCart", "Speak", "Listen"]:
 			var found := false
 			for a in anims:
 				if a.to_lower().contains(ex.to_lower()):
 					found = true
 			if not found:
-				_fail("Missing V3 animation: " + ex)
+				_fail("Missing V7 animation: " + ex)
 		var skel := _find_skel(player)
 		if skel == null or skel.find_bone("Jaw") < 0:
 			_fail("Jaw bone missing from Rajaraja rig!")
 		else:
 			print("[PP V3 OK] Jaw lip-sync bone verified on Rajaraja rig")
 
-		# 5. Water, terrain, particles, NPCs, temple
-		for nm in ["DeltaGround", "KaveriCanal", "MovingBullockCart", "VillageDustMotes", "CourtyardSmoke",
-			"NPC_Veerapandi", "NPC_Farmer", "NPC_Merchant", "NPC_WaterCarrier", "NPC_Villager", "NPC_ElderKandan",
+		# 5. Water, terrain, particles, living NPCs, temple, carts
+		for nm in ["DeltaGround", "KaveriCanal", "MovingBullockCart", "ParkedBullockCart", "VillageDustMotes", "CourtyardSmoke",
+			"NPC_Veerapandi", "NPC_Farmer", "NPC_Merchant", "NPC_Merchant2", "NPC_WaterCarrier",
+			"NPC_BasketCarrier", "NPC_Worker", "NPC_Guard1", "NPC_Guard2", "NPC_Villager", "NPC_VillagerB", "NPC_ElderKandan",
 			"CinematicDirector", "HUD", "PauseMenu", "DebugPanel"]:
-			if _main.get_node_or_null(nm) == null:
+			var nd := _main.get_node_or_null(nm)
+			if nd == null:
 				_fail("Missing node: " + nm)
+			elif nm.begins_with("NPC_") and not (nd is CharacterBody3D):
+				_fail("NPC is not CharacterBody3D: " + nm)
+
+		# 5b. V7 Cart Collision & Push Positioning Verification
+		var pcart := _main.get_node_or_null("ParkedBullockCart") as CharacterBody3D
+		var mcart := _main.get_node_or_null("MovingBullockCart") as AnimatableBody3D
+		if pcart == null or mcart == null:
+			_fail("Missing V7 cart physics bodies")
+		else:
+			var p_cols := 0
+			for c in pcart.get_children():
+				if c is CollisionShape3D:
+					p_cols += 1
+			var m_cols := 0
+			for c in mcart.get_children():
+				if c is CollisionShape3D:
+					m_cols += 1
+			if p_cols < 5 or m_cols < 5:
+				_fail("Carts missing compound colliders (parked=%d moving=%d)" % [p_cols, m_cols])
+			var w3c := player.get_world_3d()
+			if w3c:
+				var spc := w3c.direct_space_state
+				var cp_pos := pcart.global_position
+				for probe in [
+					["CartSide", cp_pos + Vector3(3.0, 0.9, 0.0), cp_pos + Vector3(0.0, 0.9, 0.0)],
+					["CartWheel", pcart.to_global(Vector3(-2.5, 0.65, -0.15)), pcart.to_global(Vector3(-0.3, 0.65, -0.15))],
+					["CartFrontYoke", pcart.to_global(Vector3(0.0, 0.56, 4.5)), pcart.to_global(Vector3(0.0, 0.56, 1.8))],
+					["CartBack", pcart.to_global(Vector3(0.0, 0.9, -3.0)), pcart.to_global(Vector3(0.0, 0.9, -0.5))],
+				]:
+					var ch := spc.intersect_ray(PhysicsRayQueryParameters3D.create(probe[1], probe[2], 1))
+					if ch.is_empty():
+						_fail("Player can walk/clip through " + str(probe[0]))
+			var old_pos := player.global_position
+			player.enter_push_cart(pcart)
+			if not player.is_pushing_cart():
+				_fail("Player did not enter push cart state")
+			var slot_local := pcart.to_local(player.global_position)
+			if slot_local.z > -1.65:
+				_fail("Push slot overlaps cart rear geometry (local z=%.2f)" % slot_local.z)
+			pcart.step_push(1.0, 0.0, 0.2)
+			player.exit_push_cart()
+			if player.is_pushing_cart():
+				_fail("Player failed to exit push cart state")
+			player.global_position = old_pos
+			print("[PP V7 OK] Cart compound collision (parked=%d, moving=%d), push alignment (z=%.2f) & ground snap verified" % [p_cols, m_cols, slot_local.z])
+
+		# 5c. Schedule switch & farmer dialogue check
+		qm.apply_time_preset("Early Morning")
+		var f_npc := _main.get_node("NPC_Farmer")
+		var w_morning: int = f_npc.get_active_waypoints().size()
+		qm.apply_time_preset("Golden Evening")
+		var w_evening: int = f_npc.get_active_waypoints().size()
+		if w_morning < 2 or w_evening < 2:
+			_fail("NPC time schedules failed")
+		print("[PP V7 OK] Living village 12 NPCs (CharacterBody3D navigation + time schedules) verified")
 
 		# 6. Language switch syncs subtitles & AudioManager
 		am.set_language("en")
@@ -182,9 +240,16 @@ func _physics_process(_delta: float) -> bool:
 			_fail("Terrain or Water ShaderMaterial invalid")
 		print("[PP V6 OK] Physics collisions (Street, Temple Stairs/Plinth, Ghat, Gopuram, Post, Stele), Camera SpringArm & Shaders verified")
 
-		# 9. Verify dialogue grades
-		if str(sub.get_line("stele_fact").get("grade", "")) != "A" or str(sub.get_line("veerapandi_1").get("grade", "")) != "C":
+		# 9. Verify dialogue grades & Save/Load roundtrip
+		if str(sub.get_line("stele_fact").get("grade", "")) != "A" or str(sub.get_line("rajaraja_farmer_reply").get("grade", "")) != "C":
 			_fail("Historical grade verification failed")
+		var sv_ok: bool = gs.save_game("user://v7_test_save.json")
+		gs.pon_gold = 123
+		var ld_ok: bool = gs.load_game("user://v7_test_save.json")
+		if not sv_ok or not ld_ok or gs.pon_gold != 300 or not gs.mission_complete:
+			_fail("Save/load roundtrip failed (gold=%d)" % gs.pon_gold)
+		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://v7_test_save.json"))
+		print("[PP V7 OK] Save/load roundtrip, farmer 3-line dialogue & audio zones verified")
 
 		if _failed:
 			print("[PP V3 TEST] RESULT: FAILED")

@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-24T12:14:04.302789",
+  "generated_at": "2026-12-24T14:20:35.185618",
   "models": {
     "ta": "Jeyaram-K/piper-tamil-voices (ValluvarNeural)",
     "en": "hexgrad/Kokoro-82M"
@@ -217,6 +217,112 @@
         "clip_pct": 0.0,
         "master_wav": "tools/_wav_masters/en/m001_villager_concern.wav",
         "ogg_bytes": 57192
+      }
+    },
+    "rajaraja_farmer_reply": {
+      "character": "rajaraja",
+      "grade": "C",
+      "ta": {
+        "res_path": "res://audio/voices/ta/m001_rajaraja_farmer_reply.ogg",
+        "file": "godot/audio/voices/ta/m001_rajaraja_farmer_reply.ogg",
+        "engine": "piper_valluvar_v6_rb",
+        "text": "பூமி செழித்தால் தான் குடிகள் மகிழ்வர் உழவரே. காவிரி மதகையும் தானியச் சந்தை வழியையும் உடனே சீரமைக்க ஆணையிடுகிறேன்.",
+        "speaker_profile": {
+          "length_scale": 1.14,
+          "noise_scale": 0.45,
+          "noise_w_scale": 0.65,
+          "pitch_ratio": 0.87,
+          "eq_filter": "bass=g=4.5:f=125,acompressor=threshold=-18dB:ratio=2.4:attack=12:release=140,treble=g=-1.8:f=5400"
+        },
+        "status": "OK",
+        "duration": 7.953,
+        "sample_rate": 44100,
+        "rms": 0.1791,
+        "noise_rms": 0.00998,
+        "snr_db": 25.1,
+        "zcr": 0.0369,
+        "hf_gt5k5": 0.0015,
+        "peak": 0.8429,
+        "clip_pct": 0.0,
+        "master_wav": "tools/_wav_masters/ta/m001_rajaraja_farmer_reply.wav",
+        "ogg_bytes": 75518
+      },
+      "en": {
+        "res_path": "res://audio/voices/en/m001_rajaraja_farmer_reply.ogg",
+        "file": "godot/audio/voices/en/m001_rajaraja_farmer_reply.ogg",
+        "engine": "kokoro_en_v6_rb",
+        "text": "The realm thrives only when the soil prospers, farmer. I shall order the Kaveri sluice and grain-cart road repaired at once.",
+        "speaker_profile": {
+          "voice_name": "bm_george",
+          "speed": 0.92,
+          "pitch_ratio": 0.95,
+          "eq_filter": "bass=g=3.0:f=130,acompressor=threshold=-18dB:ratio=2.2"
+        },
+        "status": "OK",
+        "duration": 9.2,
+        "sample_rate": 44100,
+        "rms": 0.1732,
+        "noise_rms": 0.00825,
+        "snr_db": 26.4,
+        "zcr": 0.0783,
+        "hf_gt5k5": 0.01,
+        "peak": 0.8509,
+        "clip_pct": 0.0,
+        "master_wav": "tools/_wav_masters/en/m001_rajaraja_farmer_reply.wav",
+        "ogg_bytes": 88899
+      }
+    },
+    "farmer_daily_2": {
+      "character": "farmer",
+      "grade": "C",
+      "ta": {
+        "res_path": "res://audio/voices/ta/m001_farmer_daily_2.ogg",
+        "file": "godot/audio/voices/ta/m001_farmer_daily_2.ogg",
+        "engine": "piper_valluvar_v6_rb",
+        "text": "நன்றி அரசே! விடியற்காலை நடவு முதல் மாலைச் சந்தை வரை எங்கள் உழைப்பும் வண்டிகளும் இந்த மண்ணின் வளத்தைக் காக்கின்றன.",
+        "speaker_profile": {
+          "length_scale": 0.94,
+          "noise_scale": 0.55,
+          "noise_w_scale": 0.74,
+          "pitch_ratio": 1.085,
+          "eq_filter": "equalizer=f=1900:width_type=q:width=1.2:g=2.4,treble=g=-1.2:f=5600"
+        },
+        "status": "OK",
+        "duration": 7.303,
+        "sample_rate": 44100,
+        "rms": 0.1694,
+        "noise_rms": 0.01042,
+        "snr_db": 24.2,
+        "zcr": 0.0411,
+        "hf_gt5k5": 0.0008,
+        "peak": 0.8649,
+        "clip_pct": 0.0,
+        "master_wav": "tools/_wav_masters/ta/m001_farmer_daily_2.wav",
+        "ogg_bytes": 75708
+      },
+      "en": {
+        "res_path": "res://audio/voices/en/m001_farmer_daily_2.ogg",
+        "file": "godot/audio/voices/en/m001_farmer_daily_2.ogg",
+        "engine": "kokoro_en_v6_rb",
+        "text": "Thank you, My King! From dawn sowing to the evening market, our toil and harvest carts sustain this fertile delta.",
+        "speaker_profile": {
+          "voice_name": "am_eric",
+          "speed": 1.02,
+          "pitch_ratio": 1.03,
+          "eq_filter": ""
+        },
+        "status": "OK",
+        "duration": 6.15,
+        "sample_rate": 44100,
+        "rms": 0.16,
+        "noise_rms": 0.00894,
+        "snr_db": 25.1,
+        "zcr": 0.0657,
+        "hf_gt5k5": 0.0037,
+        "peak": 0.8278,
+        "clip_pct": 0.0,
+        "master_wav": "tools/_wav_masters/en/m001_farmer_daily_2.wav",
+        "ogg_bytes": 63073
       }
     },
     "canal_fact": {

@@ -180,8 +180,12 @@ func _refresh_obj() -> void:
 
 func _show_toast(msg: String) -> void:
 	_toast_lbl.text = msg
-	_toast_lbl.modulate.a = 1.0
-	_toast_timer = 2.4
+	if msg == "":
+		_toast_lbl.modulate.a = 0.0
+		_toast_timer = 0.0
+	else:
+		_toast_lbl.modulate.a = 1.0
+		_toast_timer = 2.4
 
 func _process(delta: float) -> void:
 	if _stats_lbl:

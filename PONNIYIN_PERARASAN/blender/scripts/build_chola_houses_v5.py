@@ -404,28 +404,141 @@ def build_props_v5():
     r = _save_and_export([apply_and_join(p, "VillageWellV5")], MODELS_OUT / "village_well.glb", "village_well_v5.blend")
     print(f"  [{'OK' if r['valid'] else 'FAIL'}] village_well.glb (V5): {r['triangles']} tris")
 
-    # 3. Spoked Bullock Cart
+    # 3. Spoked Bullock Cart (V7 Upgraded Chola Timber Cart + Cargo + Iron Rims + Exact Ground Origin)
+    def _add_cart_wheel_parts(dst, cx, cy, cz):
+        m_iron = make_pbr_tex_mat("Mat_BC_Iron", "bronze_dark", metallic=0.82, roughness=0.46)
+        dst.append(add_cyl_pbr(f"Hub_{cx}", 0.145, 0.145, 0.18, 14, (cx, cy, cz), (0, math.pi / 2, 0), material=m_dw, smooth=False))
+        dst.append(add_cyl_pbr(f"HubIron_{cx}", 0.155, 0.155, 0.05, 14, (cx, cy, cz), (0, math.pi / 2, 0), material=m_iron, smooth=False))
+        dst.append(add_cyl_pbr(f"LinchPin_{cx}", 0.022, 0.022, 0.24, 8, (cx + (0.11 if cx > 0 else -0.11), cy, cz), material=m_iron))
+        for si in range(12):
+            a = si * math.tau / 12.0
+            a2 = (si + 0.5) * math.tau / 12.0
+            # Spokes lie radially along Z when a=0 rotated about X by a; tangent rim chords keep rotation=(a2, 0, 0) (Y=chord, Z=radial)
+            dst.append(add_box_pbr(f"Spk_{cx}_{si}", (0.048, 0.056, 0.56), (cx, cy - math.sin(a) * 0.34, cz + math.cos(a) * 0.34), (a, 0, 0), material=m_wd, bevel=0.008))
+            dst.append(add_box_pbr(f"Rim_{cx}_{si}", (0.095, 0.345, 0.072), (cx, cy - math.sin(a2) * 0.628, cz + math.cos(a2) * 0.628), (a2, 0, 0), material=m_dw))
+            dst.append(add_box_pbr(f"IronRim_{cx}_{si}", (0.088, 0.362, 0.018), (cx, cy - math.sin(a2) * 0.671, cz + math.cos(a2) * 0.671), (a2, 0, 0), material=m_iron))
+
+    def _add_arched_canopy_shell(dst, y_front, y_back, z_base, rad_out, thick, m_roof, m_rib):
+        # Continuous double-sided arched reed canopy shell (zero sawtooth gaps!)
+        n_arc = 18
+        mesh = bpy.data.meshes.new("CartCanopyShell_Mesh")
+        obj = bpy.data.objects.new("CartCanopyShell", mesh)
+        bpy.context.collection.objects.link(obj)
+        bm = bmesh.new()
+        arc_verts = []
+        for ai in range(n_arc + 1):
+            a = -math.pi * 0.48 + (ai / float(n_arc)) * (math.pi * 0.96)
+            sx = math.sin(a)
+            cz = math.cos(a)
+            v_fo = bm.verts.new((sx * rad_out, y_front, z_base + cz * rad_out))
+            v_bo = bm.verts.new((sx * rad_out, y_back, z_base + cz * rad_out))
+            v_fi = bm.verts.new((sx * (rad_out - thick), y_front, z_base + cz * (rad_out - thick)))
+            v_bi = bm.verts.new((sx * (rad_out - thick), y_back, z_base + cz * (rad_out - thick)))
+            arc_verts.append((v_fo, v_bo, v_fi, v_bi))
+        for ai in range(n_arc):
+            fo0, bo0, fi0, bi0 = arc_verts[ai]
+            fo1, bo1, fi1, bi1 = arc_verts[ai + 1]
+            bm.faces.new((fo0, fo1, bo1, bo0))  # outer thatch
+            bm.faces.new((fi1, fi0, bi0, bi1))  # inner weave
+            bm.faces.new((fi0, fi1, fo1, fo0))  # front lip
+            bm.faces.new((bo0, bo1, bi1, bi0))  # back lip
+        fo0, bo0, fi0, bi0 = arc_verts[0]
+        foN, boN, fiN, biN = arc_verts[-1]
+        bm.faces.new((fo0, bo0, bi0, fi0))
+        bm.faces.new((fiN, biN, boN, foN))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+        bm.to_mesh(mesh); bm.free()
+        assign_box_uvs(obj, 0.55)
+        obj.data.materials.append(m_roof)
+        dst.append(obj)
+        # Curved bamboo arch ribs flush underneath canopy
+        for hy in (y_front + 0.08, 0.0, y_back - 0.08):
+            r_pts = []
+            for ai in range(11):
+                a = -math.pi * 0.46 + (ai / 10.0) * (math.pi * 0.92)
+                r_pts.append(((math.sin(a) * (rad_out - thick - 0.01), hy, z_base + math.cos(a) * (rad_out - thick - 0.01)), 0.024, 0.024))
+            dst.append(add_lofted_tube(f"CanopyRib_{hy}", r_pts, segments=8, cap_ends=True, material=m_rib))
+
+    def _build_cart_frame_parts(include_kickstand=True):
+        m_rope = _mat_2k("Mat_BC_Rope", "clay_plaster", tint=(0.64, 0.48, 0.28, 1.0), roughness_default=0.92, max_dim=512)
+        m_sack = _mat_2k("Mat_BC_Sack", "clay_plaster", tint=(0.56, 0.41, 0.24, 1.0), roughness_default=0.90, max_dim=512)
+        m_brass = make_pbr_tex_mat("Mat_BC_Brass", "chola_gold", metallic=0.84, roughness=0.30)
+        m_iron = make_pbr_tex_mat("Mat_BC_FrameIron", "bronze_dark", metallic=0.82, roughness=0.46)
+        fp = [
+            add_box_pbr("CartBed", (1.44, 2.68, 0.14), (0, 0, 0.80), material=m_wd, bevel=0.025),
+            add_box_pbr("LongBeamL", (0.11, 2.90, 0.12), (-0.54, -0.05, 0.68), material=m_dw, bevel=0.015),
+            add_box_pbr("LongBeamR", (0.11, 2.90, 0.12), (0.54, -0.05, 0.68), material=m_dw, bevel=0.015),
+            add_cyl_pbr("Axle", 0.062, 0.062, 1.94, 12, (0, 0.15, 0.68), (0, math.pi / 2, 0), material=m_dw, smooth=False),
+            add_cyl_pbr("DraftPole", 0.058, 0.044, 2.15, 10, (0, -2.02, 0.64), (math.pi / 2 + 0.09, 0, 0), material=m_wd, smooth=False),
+            add_box_pbr("YokeCrossbeam", (1.48, 0.12, 0.11), (0, -2.96, 0.54), material=m_dw, bevel=0.02),
+            add_cyl_pbr("RearPushHandle", 0.038, 0.038, 1.38, 12, (0, 1.36, 1.06), (0, math.pi / 2, 0), material=m_wd),
+        ]
+        for sx in (-0.67, 0.67):
+            for sz in (1.02, 1.24):
+                fp.append(add_box_pbr(f"Rail_{sx}_{sz}", (0.065, 2.64, 0.075), (sx, 0.0, sz), material=m_dw, bevel=0.01))
+            for sy in (-1.18, -0.42, 0.38, 1.22):
+                fp.append(add_box_pbr(f"Stake_{sx}_{sy}", (0.075, 0.075, 0.54), (sx, sy, 1.04), material=m_wd, bevel=0.01))
+        for ypx in (-0.54, -0.34, 0.34, 0.54):
+            fp.append(add_cyl_pbr(f"YokePin_{ypx}", 0.020, 0.016, 0.34, 8, (ypx, -2.96, 0.42), material=m_dw))
+        fp.append(add_cyl_pbr("YokeLashing", 0.072, 0.072, 0.18, 10, (0, -2.96, 0.54), material=m_rope))
+        fp.append(add_cyl_pbr("FrontClamp", 0.072, 0.072, 0.14, 10, (0, -1.42, 0.70), (math.pi / 2, 0, 0), material=m_iron))
+        _add_arched_canopy_shell(fp, -0.82, 1.06, 1.24, 0.72, 0.042, m_th, m_dw)
+        # Earthy gunny/jute paddy sacks & brass water pot inside bed
+        for idx_s, (sx, sy, sz, rot_z) in enumerate([(-0.24, 0.25, 1.01, 0.12), (0.22, 0.10, 1.02, -0.18), (0.0, 0.72, 1.01, 0.85)]):
+            fp.append(add_sphere_pbr(f"PaddySack_{idx_s}", 0.26, 12, 8, (sx, sy, sz), (1.05, 1.48, 0.66), material=m_sack))
+            fp.append(add_cyl_pbr(f"SackRope_{idx_s}", 0.22, 0.22, 0.04, 10, (sx, sy, sz + 0.02), (math.pi / 2, 0, rot_z), material=m_rope))
+        fp.append(add_lathed_profile("CartBrassPot", [(0.08, 0), (0.19, 0.12), (0.16, 0.24), (0.09, 0.30), (0.12, 0.34)], 14, (-0.34, -0.52, 0.87), material=m_brass))
+        if include_kickstand:
+            fp.append(add_cyl_pbr("FrontRestProp", 0.032, 0.028, 0.58, 8, (0, -2.55, 0.29), (-0.18, 0, 0), material=m_dw))
+        return fp
+
+    def _join_at_world_origin(objs, name):
+        joined = apply_and_join(objs, name)
+        bpy.ops.object.select_all(action='DESELECT')
+        joined.select_set(True)
+        bpy.context.view_layer.objects.active = joined
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        return joined
+
     clear_scene()
     m_wd = _mat_2k("Mat_BC_Wd", "brown_planks_04", roughness_default=0.72, normal_str=1.3, max_dim=512)
     m_dw = _mat_2k("Mat_BC_DW", "dark_wooden_planks", roughness_default=0.74, normal_str=1.4, max_dim=512)
     m_th = _mat_2k("Mat_BC_Th", "reed_roof_03", roughness_default=0.90, max_dim=512)
-    p = [
-        add_box_pbr("CartBed", (1.42, 2.65, 0.14), (0, 0, 0.78), material=m_wd, bevel=0.02),
-        add_box_pbr("SideL", (0.08, 2.60, 0.54), (-0.67, 0, 1.08), material=m_dw),
-        add_box_pbr("SideR", (0.08, 2.60, 0.54), (0.67, 0, 1.08), material=m_dw),
-        add_cyl_pbr("Axle", 0.06, 0.06, 1.85, 10, (0, 0.15, 0.68), (0, math.pi / 2, 0), material=m_dw, smooth=False),
-        add_cyl_pbr("Pole", 0.055, 0.045, 2.2, 8, (0, -2.15, 0.72), (math.pi / 2 + 0.08, 0, 0), material=m_wd, smooth=False),
-        add_cyl_pbr("CanopyTop", 0.76, 0.76, 1.85, 14, (0, 0.18, 1.48), (math.pi / 2, 0, 0), material=m_th, smooth=False),
+    p = _build_cart_frame_parts(include_kickstand=True)
+    for wx in (-0.90, 0.90):
+        _add_cart_wheel_parts(p, wx, 0.15, 0.68)
+    r = _save_and_export([_join_at_world_origin(p, "BullockCartV5")], MODELS_OUT / "bullock_cart.glb", "bullock_cart_v5.blend")
+    print(f"  [{'OK' if r['valid'] else 'FAIL'}] bullock_cart.glb (V7): {r['triangles']} tris")
+
+    # Separate moving-cart frame & origin-centered wheel so MovingCart.gd matches visually & physically!
+    clear_scene()
+    m_wd = _mat_2k("Mat_BCF_Wd", "brown_planks_04", roughness_default=0.72, normal_str=1.3, max_dim=512)
+    m_dw = _mat_2k("Mat_BCF_DW", "dark_wooden_planks", roughness_default=0.74, normal_str=1.4, max_dim=512)
+    m_th = _mat_2k("Mat_BCF_Th", "reed_roof_03", roughness_default=0.90, max_dim=512)
+    rf = _save_and_export([_join_at_world_origin(_build_cart_frame_parts(include_kickstand=False), "BullockCartFrameV7")], MODELS_OUT / "bullock_cart_frame.glb", "bullock_cart_frame_v7.blend")
+    print(f"  [{'OK' if rf['valid'] else 'FAIL'}] bullock_cart_frame.glb (V7): {rf['triangles']} tris")
+
+    clear_scene()
+    m_wd = _mat_2k("Mat_BCW_Wd", "brown_planks_04", roughness_default=0.72, normal_str=1.3, max_dim=512)
+    m_dw = _mat_2k("Mat_BCW_DW", "dark_wooden_planks", roughness_default=0.74, normal_str=1.4, max_dim=512)
+    m_th = _mat_2k("Mat_BCW_Th", "reed_roof_03", roughness_default=0.90, max_dim=512)
+    wp_parts = []
+    _add_cart_wheel_parts(wp_parts, 0.0, 0.0, 0.0)
+    rw = _save_and_export([_join_at_world_origin(wp_parts, "BullockCartWheelV7")], MODELS_OUT / "bullock_cart_wheel.glb", "bullock_cart_wheel_v7.blend")
+    print(f"  [{'OK' if rw['valid'] else 'FAIL'}] bullock_cart_wheel.glb (V7): {rw['triangles']} tris")
+
+    # 3b. Handheld single woven grain basket for carrying villagers
+    clear_scene()
+    m_bsk = _mat_2k("Mat_CB_Reed", "reed_roof_03", roughness_default=0.88, max_dim=512)
+    m_rim = _mat_2k("Mat_CB_Rim", "brown_planks_04", roughness_default=0.75, max_dim=512)
+    m_gr = _mat_2k("Mat_CB_Grain", "clay_plaster", tint=(0.66, 0.50, 0.24, 1.0), roughness_default=0.90, max_dim=512)
+    bsk = [
+        add_lathed_profile("CarryBasketBody", [(0.14, -0.09), (0.21, 0.0), (0.23, 0.10), (0.20, 0.11), (0.12, -0.06)], 18, (0, 0, 0), material=m_bsk),
+        add_lathed_profile("CarryBasketRim", [(0.215, 0.08), (0.245, 0.095), (0.22, 0.115), (0.195, 0.095)], 18, (0, 0, 0), material=m_rim),
+        add_sphere_pbr("CarryGrainMound", 0.18, 12, 8, (0, 0, 0.05), (1.0, 1.0, 0.52), material=m_gr),
     ]
-    for wx in (-0.88, 0.88):
-        p.append(add_cyl_pbr(f"Hub_{wx}", 0.14, 0.14, 0.16, 12, (wx, 0.15, 0.68), (0, math.pi / 2, 0), material=m_dw, smooth=False))
-        for si in range(12):
-            a = si * math.tau / 12.0
-            a2 = (si + 0.5) * math.tau / 12.0
-            p.append(add_box_pbr(f"Spk_{wx}_{si}", (0.05, 0.06, 0.66), (wx, 0.15 + math.sin(a) * 0.34, 0.68 + math.cos(a) * 0.34), (a, 0, 0), material=m_wd))
-            p.append(add_box_pbr(f"Rim_{wx}_{si}", (0.10, 0.38, 0.09), (wx, 0.15 + math.sin(a2) * 0.67, 0.68 + math.cos(a2) * 0.67), (a2 + math.pi / 2, 0, 0), material=m_dw))
-    r = _save_and_export([apply_and_join(p, "BullockCartV5")], MODELS_OUT / "bullock_cart.glb", "bullock_cart_v5.blend")
-    print(f"  [{'OK' if r['valid'] else 'FAIL'}] bullock_cart.glb (V5): {r['triangles']} tris")
+    rb = _save_and_export([apply_and_join(bsk, "CarryBasketV7")], MODELS_OUT / "carry_basket.glb", "carry_basket_v7.blend")
+    print(f"  [{'OK' if rb['valid'] else 'FAIL'}] carry_basket.glb (V7): {rb['triangles']} tris")
 
     # 4. Inscription Stele (granite_tile_04 + carved relief finial)
     clear_scene()
@@ -505,6 +618,9 @@ def build_grass_v5():
 
 def main():
     ensure_dir(str(MODELS_OUT))
+    if "--only-props" in sys.argv:
+        build_props_v5()
+        return
     build_house_a_v5()
     build_house_b_v5()
     build_house_c_v5()

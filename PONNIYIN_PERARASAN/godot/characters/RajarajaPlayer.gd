@@ -32,6 +32,44 @@ var _footstep_timer: float = 0.0
 var _combo_step: int = 0
 var _mouse_captured: bool = false
 var _camera_mode: int = 0
+var _push_cart: Node3D = null
+var _sword_ready_timer: float = 0.0
+var _sword_drawn: bool = false
+
+func is_pushing_cart() -> bool:
+	return is_instance_valid(_push_cart)
+
+func enter_push_cart(cart: Node3D) -> void:
+	if not is_instance_valid(cart) or cinematic_locked:
+		return
+	if _push_cart == cart:
+		exit_push_cart()
+		return
+	_push_cart = cart
+	if _push_cart.has_method("start_push"):
+		_push_cart.call("start_push", self)
+	if _push_cart.has_method("get_push_slot_world"):
+		global_position = _push_cart.call("get_push_slot_world")
+	var fwd := _push_cart.global_transform.basis.z
+	if is_instance_valid(_model_root) and Vector2(fwd.x, fwd.z).length() > 0.05:
+		_model_root.rotation.y = atan2(fwd.x, fwd.z)
+	_play("PushCart" if _has_anim("PushCart") else "Interact", 0.16, true)
+	AudioManager.play_cloth_rustle()
+	GameState.toast_requested.emit("வண்டியைத் தள்ள W/S அழுத்தவும் — [E] விடவும் / W/S to push cart, [E] to release")
+
+func exit_push_cart() -> void:
+	if is_instance_valid(_push_cart) and _push_cart.has_method("stop_push"):
+		_push_cart.call("stop_push")
+	_push_cart = null
+	_play("Idle", 0.2)
+
+func _has_anim(anim_name: String) -> bool:
+	if not is_instance_valid(_anim_player):
+		return false
+	for n in _anim_player.get_animation_list():
+		if n.to_lower() == anim_name.to_lower():
+			return true
+	return false
 
 func _ready() -> void:
 	collision_layer = 2
@@ -101,7 +139,7 @@ func swap_appearance(variant_idx: int, forced_yaw: float = NAN) -> void:
 	if _anim_player:
 		for n in _anim_player.get_animation_list():
 			var lo := n.to_lower()
-			if lo == "idle" or lo == "walk" or lo == "run" or lo == "block" or lo == "speak" or lo == "listen":
+			if lo == "idle" or lo == "walk" or lo == "run" or lo == "block" or lo == "speak" or lo == "listen" or lo == "pushcart" or lo == "swordidle":
 				_anim_player.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 		_play("Idle", 0.0, true)
 
@@ -261,11 +299,32 @@ func _unhandled_input(event: InputEvent) -> void:
 			perform_dodge()
 		elif event.physical_keycode == KEY_K:
 			perform_block_or_parry()
+		elif event.physical_keycode == KEY_R:
+			toggle_sword_stance()
+
+func toggle_sword_stance() -> void:
+	if is_pushing_cart() or cinematic_locked or _action_timer > 0.0:
+		return
+	_sword_drawn = not _sword_drawn
+	_action_timer = 0.44
+	if _sword_drawn:
+		_sword_ready_timer = 4.5
+		_play("SwordDraw", 0.12, true)
+		AudioManager.play_sword_draw()
+	else:
+		_sword_ready_timer = 0.0
+		_play("SwordSheath", 0.12, true)
+		AudioManager.play_cloth_rustle()
 
 func perform_sword_slash() -> void:
+	if is_pushing_cart():
+		exit_push_cart()
+		return
 	if cinematic_locked or _action_timer > 0.0 or GameState.stamina < 8.0:
 		return
 	_action_timer = 0.46
+	_sword_drawn = true
+	_sword_ready_timer = 3.2
 	GameState.stamina = maxf(0.0, GameState.stamina - 10.0)
 	_combo_step = (_combo_step + 1) % 2
 	_play("Slash" if _combo_step == 1 else "Slash2", 0.08, true)
@@ -279,6 +338,8 @@ func perform_block_or_parry() -> void:
 	if cinematic_locked or _action_timer > 0.0:
 		return
 	_action_timer = 0.40
+	_sword_drawn = true
+	_sword_ready_timer = 2.8
 	_play("Parry", 0.08, true)
 	AudioManager.play_shield_block()
 
@@ -296,6 +357,10 @@ func perform_dodge() -> void:
 func _try_interact() -> void:
 	if cinematic_locked:
 		return
+	if is_pushing_cart():
+		exit_push_cart()
+		AudioManager.play_interact()
+		return
 	if is_instance_valid(nearby_interactable) and nearby_interactable.has_method("interact"):
 		_action_timer = 0.45
 		_play("Interact", 0.14, true)
@@ -305,6 +370,8 @@ func _try_interact() -> void:
 func get_prompt_text() -> String:
 	if cinematic_locked:
 		return ""
+	if is_pushing_cart():
+		return "[E] வண்டியை விடு / Release Cart"
 	if is_instance_valid(nearby_interactable):
 		return "[E] " + str(nearby_interactable.get_meta("prompt_text", "பேச / Speak"))
 	return ""
@@ -361,6 +428,27 @@ func _physics_process(delta: float) -> void:
 	if GameState.virtual_move_vec.length() > 0.05:
 		iv = GameState.virtual_move_vec
 
+	if is_pushing_cart():
+		if jump_now:
+			exit_push_cart()
+			return
+		var forward_push := -iv.y
+		var slot: Vector3 = _push_cart.call("step_push", forward_push, iv.x, delta)
+		global_position = slot
+		velocity = Vector3.ZERO
+		var fwd_c := _push_cart.global_transform.basis.z
+		if is_instance_valid(_model_root) and Vector2(fwd_c.x, fwd_c.z).length() > 0.05:
+			_model_root.rotation.y = lerp_angle(_model_root.rotation.y, atan2(fwd_c.x, fwd_c.z), 10.0 * delta)
+		if absf(forward_push) > 0.1:
+			_play("PushCart" if _has_anim("PushCart") else "Walk", 0.18)
+			_footstep_timer -= delta
+			if _footstep_timer <= 0.0:
+				_footstep_timer = 0.48
+				AudioManager.play_footstep(_detect_surface(), false)
+		else:
+			_play("Interact", 0.22)
+		return
+
 	var dir := (Basis(Vector3.UP, _cam_yaw) * Vector3(iv.x, 0.0, iv.y))
 	if dir.length() > 1.0:
 		dir = dir.normalized()
@@ -389,11 +477,20 @@ func _physics_process(delta: float) -> void:
 		_model_root.rotation.z = lerpf(_model_root.rotation.z, 0.0, 8.0 * delta)
 
 	var hs := Vector2(velocity.x, velocity.z).length()
+	if _sword_ready_timer > 0.0:
+		_sword_ready_timer = maxf(0.0, _sword_ready_timer - delta)
+		if _sword_ready_timer == 0.0 and _sword_drawn:
+			_sword_drawn = false
+			if hs < 0.4 and _action_timer <= 0.0:
+				_action_timer = 0.38
+				_play("SwordSheath", 0.14, true)
+				AudioManager.play_cloth_rustle()
+
 	if is_instance_valid(_anim_player):
 		if _current_anim.to_lower() == "run" and hs > 0.5:
-			_anim_player.speed_scale = clampf(hs / maxf(sprint_speed * 0.90, 1.0), 0.78, 1.32)
+			_anim_player.speed_scale = clampf(hs / maxf(sprint_speed * 0.86, 1.0), 0.78, 1.35)
 		elif _current_anim.to_lower() == "walk" and hs > 0.2:
-			_anim_player.speed_scale = clampf(hs / maxf(walk_speed * 0.92, 1.0), 0.75, 1.28)
+			_anim_player.speed_scale = clampf(hs / maxf(walk_speed * 0.88, 1.0), 0.75, 1.32)
 		else:
 			_anim_player.speed_scale = 1.0
 	var is_stride := _action_timer <= 0.0 and is_on_floor() and hs > 0.45
@@ -419,6 +516,8 @@ func _physics_process(delta: float) -> void:
 			_play("Run", 0.16)
 		elif hs > 0.32:
 			_play("Walk", 0.18)
+		elif _sword_drawn and _has_anim("SwordIdle"):
+			_play("SwordIdle", 0.20)
 		else:
 			_play("Idle", 0.22)
 

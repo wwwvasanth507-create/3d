@@ -40,6 +40,24 @@
       "voice_path": "res://audio/voices/m001_villager_concern.ogg",
       "duration": 4.8
     },
+    "rajaraja_farmer_reply": {
+      "speaker_ta": "ராஜராஜ சோழன் I",
+      "speaker_en": "Rajaraja Chola I",
+      "grade": "C",
+      "text_ta": "பூமி செழித்தால் தான் குடிகள் மகிழ்வர் உழவரே. காவிரி மதகையும் தானியச் சந்தை வழியையும் உடனே சீரமைக்க ஆணையிடுகிறேன்.",
+      "text_en": "The realm thrives only when the soil prospers, farmer. I shall order the Kaveri sluice and grain-cart road repaired at once.",
+      "voice_path": "res://audio/voices/m001_rajaraja_farmer_reply.ogg",
+      "duration": 5.4
+    },
+    "farmer_daily_2": {
+      "speaker_ta": "ஊர் உழவர்",
+      "speaker_en": "Village Farmer",
+      "grade": "C",
+      "text_ta": "நன்றி அரசே! விடியற்காலை நடவு முதல் மாலைச் சந்தை வரை எங்கள் உழைப்பும் வண்டிகளும் இந்த மண்ணின் வளத்தைக் காக்கின்றன.",
+      "text_en": "Thank you, My King! From dawn sowing to the evening market, our toil and harvest carts sustain this fertile delta.",
+      "voice_path": "res://audio/voices/m001_farmer_daily_2.ogg",
+      "duration": 5.2
+    },
     "canal_fact": {
       "speaker_ta": "காவிரிக் கரை குறிப்பு",
       "speaker_en": "Kaveri Delta Reconstruction Note",

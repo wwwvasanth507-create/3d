@@ -176,10 +176,67 @@ def make_ui():
     save_ogg("ui_mission", fanfare, peak=0.72)
 
 
+def make_v7_ambience():
+    amb_dir = ROOT / "godot" / "audio" / "ambience"
+    amb_dir.mkdir(parents=True, exist_ok=True)
+    dur = 8.0
+    n = int(SR * dur)
+    t = np.linspace(0.0, dur, n, dtype=np.float32)
+
+    def _save_amb(nm: str, sig: np.ndarray, peak: float = 0.72) -> None:
+        sig = np.asarray(sig, dtype=np.float32)
+        fade = int(SR * 0.15)
+        sig[:fade] *= np.linspace(0.0, 1.0, fade, dtype=np.float32)
+        sig[-fade:] *= np.linspace(1.0, 0.0, fade, dtype=np.float32)
+        mx = float(np.max(np.abs(sig)))
+        if mx > 1e-6:
+            sig = sig * (peak / mx)
+        w = TMP / f"amb_{nm}.wav"
+        o = amb_dir / f"{nm}.ogg"
+        sf.write(str(w), sig, SR)
+        subprocess.run([FFMPEG, "-y", "-hide_banner", "-loglevel", "error", "-i", str(w), "-c:a", "libvorbis", "-q:a", "6", str(o)], check=True)
+        print(f"  [AMB] {nm}.ogg ({dur:.1f}s, {o.stat().st_size} bytes)")
+
+    # 1. Birds dawn/daytime (Kaveri delta songbirds + soft breeze base)
+    nz_b = RNG.standard_normal(n).astype(np.float32)
+    b_sig = lp(nz_b, 480) * 0.14
+    for tc in (0.6, 1.9, 3.3, 4.8, 6.2, 7.1):
+        p0 = int(tc * SR); ln = int(0.32 * SR)
+        if p0 + ln < n:
+            tl = np.linspace(0.0, 0.32, ln, dtype=np.float32)
+            f_chirp = 2400.0 + 950.0 * np.sin(2 * np.pi * 6.5 * tl) + (280.0 if tc > 4.0 else 0.0)
+            chirp = np.sin(2 * np.pi * f_chirp * tl) * (np.sin(np.pi * tl / 0.32) ** 1.4) * 0.55
+            b_sig[p0:p0 + ln] += chirp
+    _save_amb("birds_dawn", b_sig, peak=0.68)
+
+    # 2. Warm palm/field wind breeze
+    nz_w = RNG.standard_normal(n).astype(np.float32)
+    mod_w = 0.55 + 0.45 * np.sin(2 * np.pi * 0.25 * t)
+    _save_amb("wind_breeze", (bp(nz_w, 160, 720) * 0.72 + bp(np.roll(nz_w, 700), 1400, 3200) * 0.22) * mod_w, peak=0.62)
+
+    # 3. Village voices murmur (soft warm layered vowel formants)
+    nz_v = RNG.standard_normal(n).astype(np.float32)
+    f1 = bp(nz_v, 280, 620) * (0.5 + 0.5 * np.sin(2 * np.pi * 1.3 * t))
+    f2 = bp(np.roll(nz_v, 1100), 850, 1450) * (0.5 + 0.5 * np.cos(2 * np.pi * 1.9 * t))
+    _save_amb("village_voices", (f1 * 0.75 + f2 * 0.45) + lp(nz_v, 240) * 0.12, peak=0.58)
+
+    # 4. Agricultural farm activity (earthy hoe strikes, grain rustle & cattle bell chime)
+    nz_f = RNG.standard_normal(n).astype(np.float32)
+    f_sig = bp(nz_f, 900, 3400) * 0.18
+    for ts in (0.9, 2.5, 4.1, 5.7, 7.0):
+        p0 = int(ts * SR); ln = int(0.18 * SR)
+        if p0 + ln < n:
+            tl = np.linspace(0.0, 0.18, ln, dtype=np.float32)
+            thud = np.sin(2 * np.pi * 92 * tl) * np.exp(-tl * 22.0) * 0.65 + bp(nz_f[p0:p0 + ln], 400, 1800) * np.exp(-tl * 28.0) * 0.45
+            f_sig[p0:p0 + ln] += thud
+    _save_amb("farm_activity", f_sig, peak=0.64)
+
+
 if __name__ == "__main__":
     print("=== V4 Foley & Combat Sound Generator ===")
     make_footsteps()
     make_cloth_and_ornaments()
     make_weapons()
     make_ui()
+    make_v7_ambience()
     print("V4_FOLEY_OK")

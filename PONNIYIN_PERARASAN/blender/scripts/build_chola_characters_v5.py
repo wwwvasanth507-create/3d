@@ -359,8 +359,8 @@ def _build_tailored_veshti(bm_obj, arm, mat_veshti, is_king):
             rx = 0.195 - 0.030 * k
             ry = 0.155 - 0.025 * k
         else:
-            rx = 0.256 - 0.062 * (t / 0.86)
-            ry = 0.208 - 0.052 * (t / 0.86)
+            rx = 0.264 - 0.068 * (t / 0.86)
+            ry = 0.242 - 0.078 * (t / 0.86)
         rings.append(((0.0, -0.035, z), rx, ry))
     skirt = add_lofted_tube("CholaVeshtiV5", rings, segments=64, cap_ends=False, material=mat_veshti, uv_scale_v=1.5, fold_amp=0.006, fold_freq=10)
     # Add authentic front center-pleated Kosavam fan ridges so Veshti reads as draped cloth instead of a plain tube
@@ -387,11 +387,11 @@ def _build_tailored_veshti(bm_obj, arm, mat_veshti, is_king):
                 skirt.vertex_groups["thigh_l"].add([vi], w_l * leg_mix, "REPLACE")
                 skirt.vertex_groups["thigh_r"].add([vi], w_r * leg_mix, "REPLACE")
             else:
-                knee_mix = min(1.0, (0.48 - z) / 0.22)
-                skirt.vertex_groups["thigh_l"].add([vi], w_l * leg_mix * (1.0 - knee_mix * 0.6), "REPLACE")
-                skirt.vertex_groups["calf_l"].add([vi], w_l * leg_mix * (knee_mix * 0.6), "REPLACE")
-                skirt.vertex_groups["thigh_r"].add([vi], w_r * leg_mix * (1.0 - knee_mix * 0.6), "REPLACE")
-                skirt.vertex_groups["calf_r"].add([vi], w_r * leg_mix * (knee_mix * 0.6), "REPLACE")
+                knee_mix = min(1.0, (0.48 - z) / 0.20)
+                skirt.vertex_groups["thigh_l"].add([vi], w_l * leg_mix * (1.0 - knee_mix * 0.92), "REPLACE")
+                skirt.vertex_groups["calf_l"].add([vi], w_l * leg_mix * (knee_mix * 0.92), "REPLACE")
+                skirt.vertex_groups["thigh_r"].add([vi], w_r * leg_mix * (1.0 - knee_mix * 0.92), "REPLACE")
+                skirt.vertex_groups["calf_r"].add([vi], w_r * leg_mix * (knee_mix * 0.92), "REPLACE")
     skirt.parent = arm
     am = skirt.modifiers.new("Armature", "ARMATURE")
     am.object = arm
@@ -429,12 +429,10 @@ def _build_royal_angavastram(bm_obj, arm, mat_silk):
 def _build_udayaval_on_hand(arm, mat_steel, mat_gold, mat_leather):
     b = arm.data.bones["hand_r"]
     hp = b.head_local
-    # In natural Idle, upperarm points down (-Z) so hand rests outside right hip pointing forward-down (-Y, -Z)
-    # Transform rest grip direction cleanly so when Idle poses upperarm down, blade points forward-down naturally!
+    # Transform rest grip direction cleanly so when Idle poses upperarm down, blade clears right thigh outward!
     rest_arm_dir = (arm.data.bones["upperarm_r"].tail_local - arm.data.bones["upperarm_r"].head_local).normalized()
     arm_q = rest_arm_dir.rotation_difference(Vector((-0.24, -0.04, -0.97)).normalized())
-    # We want posed blade vector = (0.04, -0.78, -0.62) in world -> unpose into rest space:
-    blade_rest_dir = (arm_q.inverted() @ Vector((0.06, -0.75, -0.66)).normalized()).normalized()
+    blade_rest_dir = (arm_q.inverted() @ Vector((-0.15, -0.74, -0.66)).normalized()).normalized()
     up_q = Vector((0, 0, -1)).rotation_difference(blade_rest_dir)
     ang = up_q.to_euler()
     grip_mid = hp + (b.tail_local - hp) * 0.45
@@ -618,8 +616,99 @@ def _anim_simple_pose(arm, n, setup_fn):
         _anim_reset(arm); _natural_base_pose(arm)
         setup_fn(arm, w)
         for b in arm.pose.bones:
-            if b.name in ("pelvis", "spine_02", "head", "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "thigh_l", "thigh_r", "calf_l", "calf_r"):
+            if b.name in ("pelvis", "spine_01", "spine_02", "head", "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "thigh_l", "thigh_r", "calf_l", "calf_r"):
                 _kf_all(b, f, b.location if b.name == "pelvis" else None)
+
+
+def _anim_push_cart_v5(arm, n=29):
+    pb = arm.pose.bones
+    steps = max(1, n - 1)
+    for idx in range(0, n, 2):
+        f = idx + 1
+        ph = (idx / float(steps)) * 2.0 * math.pi
+        s = math.sin(ph)
+        c = math.cos(ph)
+        _anim_reset(arm)
+        _natural_base_pose(arm)
+        _pose_world(arm, pb["pelvis"], (7.5, 0, s * 2.5))
+        pb["pelvis"].location = Vector((0, 0, -0.025 + abs(c) * 0.015))
+        _pose_world(arm, pb["spine_02"], (9.0, 0, -s * 2.0))
+        _aim_bone_world(arm, pb["upperarm_l"], Vector((0.22, -0.92, -0.26)))
+        _aim_bone_world(arm, pb["upperarm_r"], Vector((-0.22, -0.92, -0.26)))
+        for bn in ("lowerarm_l", "lowerarm_r"):
+            pb[bn].rotation_mode = "QUATERNION"
+            pb[bn].rotation_quaternion = Euler((-0.28, 0.0, 0.0), "XYZ").to_quaternion()
+        _aim_bone_world(arm, pb["thigh_l"], Vector((0.04, -math.sin(math.radians(s * 20.0)), -math.cos(math.radians(s * 20.0)))))
+        _aim_bone_world(arm, pb["thigh_r"], Vector((-0.04, -math.sin(math.radians(-s * 20.0)), -math.cos(math.radians(-s * 20.0)))))
+        kl = max(0.0, -c) * 26.0
+        kr = max(0.0, c) * 26.0
+        _aim_bone_world(arm, pb["calf_l"], Vector((0.0, math.sin(math.radians(kl)), -math.cos(math.radians(kl)))))
+        _aim_bone_world(arm, pb["calf_r"], Vector((0.0, math.sin(math.radians(kr)), -math.cos(math.radians(kr)))))
+        for b in ("pelvis", "spine_01", "spine_02", "head", "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "thigh_l", "thigh_r", "calf_l", "calf_r"):
+            _kf_all(pb[b], f, pb[b].location if b == "pelvis" else None)
+
+
+def _anim_sword_idle_v5(arm, n=48):
+    pb = arm.pose.bones
+    for f in (1, n // 2, n):
+        _anim_reset(arm)
+        _natural_base_pose(arm)
+        br = 1.8 if f == n // 2 else 0.0
+        _pose_world(arm, pb["pelvis"], (0, 0, -10.0))
+        _pose_world(arm, pb["spine_02"], (-2.0 - br, 0, 8.0))
+        _aim_bone_world(arm, pb["upperarm_r"], Vector((-0.34, -0.58, -0.74)))
+        _aim_bone_world(arm, pb["upperarm_l"], Vector((0.26, -0.34, -0.90)))
+        pb["lowerarm_r"].rotation_mode = "QUATERNION"
+        pb["lowerarm_r"].rotation_quaternion = Euler((-0.62, 0.0, 0.0), "XYZ").to_quaternion()
+        pb["lowerarm_l"].rotation_mode = "QUATERNION"
+        pb["lowerarm_l"].rotation_quaternion = Euler((-0.44, 0.0, 0.0), "XYZ").to_quaternion()
+        for b in ("pelvis", "spine_01", "spine_02", "head", "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "thigh_l", "thigh_r", "calf_l", "calf_r"):
+            _kf_all(pb[b], f)
+
+
+def _anim_farm_work_v5(arm, n=44):
+    pb = arm.pose.bones
+    for f, bend, arm_f in [(1, 12.0, -0.52), (n // 2, 24.0, -0.78), (n, 12.0, -0.52)]:
+        _anim_reset(arm)
+        _natural_base_pose(arm)
+        _pose_world(arm, pb["spine_02"], (bend, 0, 0))
+        _pose_world(arm, pb["head"], (bend * 0.4, 0, 0))
+        _aim_bone_world(arm, pb["upperarm_l"], Vector((0.12, arm_f, -0.82)))
+        _aim_bone_world(arm, pb["upperarm_r"], Vector((-0.12, arm_f, -0.82)))
+        pb["lowerarm_l"].rotation_mode = "QUATERNION"
+        pb["lowerarm_l"].rotation_quaternion = Euler((-0.55, 0.0, 0.0), "XYZ").to_quaternion()
+        pb["lowerarm_r"].rotation_mode = "QUATERNION"
+        pb["lowerarm_r"].rotation_quaternion = Euler((-0.55, 0.0, 0.0), "XYZ").to_quaternion()
+        for b in ("pelvis", "spine_01", "spine_02", "head", "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "thigh_l", "thigh_r", "calf_l", "calf_r"):
+            _kf_all(pb[b], f)
+
+
+def _anim_carry_hold_v5(arm, n=29):
+    pb = arm.pose.bones
+    steps = max(1, n - 1)
+    for idx in range(0, n, 2):
+        f = idx + 1
+        ph = (idx / float(steps)) * 2.0 * math.pi
+        s = math.sin(ph)
+        c = math.cos(ph)
+        _anim_reset(arm)
+        _natural_base_pose(arm)
+        _pose_world(arm, pb["pelvis"], (2.0, 0, s * 3.0))
+        pb["pelvis"].location = Vector((0, 0, abs(c) * 0.022))
+        _pose_world(arm, pb["spine_02"], (-2.0, 0, -s * 2.5))
+        _aim_bone_world(arm, pb["upperarm_l"], Vector((0.16, -0.45, -0.88)))
+        _aim_bone_world(arm, pb["upperarm_r"], Vector((-0.16, -0.45, -0.88)))
+        for bn in ("lowerarm_l", "lowerarm_r"):
+            pb[bn].rotation_mode = "QUATERNION"
+            pb[bn].rotation_quaternion = Euler((-1.05, 0.0, 0.0), "XYZ").to_quaternion()
+        _aim_bone_world(arm, pb["thigh_l"], Vector((0.04, -math.sin(math.radians(s * 22.0)), -math.cos(math.radians(s * 22.0)))))
+        _aim_bone_world(arm, pb["thigh_r"], Vector((-0.04, -math.sin(math.radians(-s * 22.0)), -math.cos(math.radians(-s * 22.0)))))
+        kl = max(0.0, -c) * 28.0
+        kr = max(0.0, c) * 28.0
+        _aim_bone_world(arm, pb["calf_l"], Vector((0.0, math.sin(math.radians(kl)), -math.cos(math.radians(kl)))))
+        _aim_bone_world(arm, pb["calf_r"], Vector((0.0, math.sin(math.radians(kr)), -math.cos(math.radians(kr)))))
+        for b in ("pelvis", "spine_01", "spine_02", "head", "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "thigh_l", "thigh_r", "calf_l", "calf_r"):
+            _kf_all(pb[b], f, pb[b].location if b == "pelvis" else None)
 
 
 def build_char_v5(name, glb_name, blend_name, role="king", full_anims=False):
@@ -874,7 +963,7 @@ def build_char_v5(name, glb_name, blend_name, role="king", full_anims=False):
         all_meshes.append(_bind_rigid(oh, arm, "head"))
         all_meshes.append(_bind_rigid(add_box_pbr("OfficerCrestV5", (0.022, 0.11, 0.075), (0, fore_y_mid, fore_z + 0.15), material=mat_silk, bevel=0.007), arm, "head"))
         cuir = add_lofted_tube("GuardCuirassV5", [((0, -0.04, 1.10), 0.17, 0.13), ((0, -0.04, 1.29), 0.21, 0.14), ((0, -0.03, 1.42), 0.22, 0.13)], segments=22, material=mat_bronze)
-        _conformed_garment(cuir, bm, arm, offset=0.014, thickness=0.005)
+        _conformed_garment(cuir, bm, arm, offset=0.020, thickness=0.008)
         all_meshes.append(cuir)
         hl = arm.data.bones["hand_l"].head_local
         hr = arm.data.bones["hand_r"].head_local
@@ -905,7 +994,7 @@ def build_char_v5(name, glb_name, blend_name, role="king", full_anims=False):
         pp = [(0.075, 0), (0.18, 0.14), (0.17, 0.28), (0.085, 0.37), (0.115, 0.42)]
         all_meshes.append(_bind_rigid(add_lathed_profile("CarryPotV5", pp, 18, (0, fore_y_mid * 0.5, head_top_z + 0.015), material=mat_pot), arm, "head"))
 
-    # Add anatomical world-space animations matching all 21 Rajaraja / 7 NPC animation names!
+    # Add anatomical world-space animations matching Rajaraja (24 anims) & Living NPC (9 anims)!
     _add_v5_action(arm, "Idle", 48, _anim_idle_v5)
     _add_v5_action(arm, "Walk", 29, lambda a, nf: _anim_stride_v5(a, nf, 26.0, 34.0, 24.0, 0.028))
     _add_v5_action(arm, "Run", 21, lambda a, nf: _anim_stride_v5(a, nf, 44.0, 56.0, 42.0, 0.062))
@@ -913,6 +1002,8 @@ def build_char_v5(name, glb_name, blend_name, role="king", full_anims=False):
     _add_v5_action(arm, "Interact", 28, lambda a, nf: _anim_simple_pose(a, nf, lambda r, w: _pose_world(r, r.pose.bones["upperarm_l"], (w * 34, -28, 0))))
     _add_v5_action(arm, "Speak", 48, _anim_speak_v5)
     _add_v5_action(arm, "Listen", 48, _anim_listen_v5)
+    _add_v5_action(arm, "FarmWork", 44, _anim_farm_work_v5)
+    _add_v5_action(arm, "CarryHold", 29, _anim_carry_hold_v5)
     if full_anims:
         _add_v5_action(arm, "TurnL", 16, lambda a, nf: _anim_simple_pose(a, nf, lambda r, w: _pose_world(r, r.pose.bones["pelvis"], (0, 0, w * 32))))
         _add_v5_action(arm, "TurnR", 16, lambda a, nf: _anim_simple_pose(a, nf, lambda r, w: _pose_world(r, r.pose.bones["pelvis"], (0, 0, -w * 32))))
@@ -920,6 +1011,9 @@ def build_char_v5(name, glb_name, blend_name, role="king", full_anims=False):
         _add_v5_action(arm, "StopMove", 12, lambda a, nf: _anim_stride_v5(a, nf, 10.0, 12.0, 8.0, 0.010))
         _add_v5_action(arm, "LookAround", 48, lambda a, nf: _anim_simple_pose(a, nf, lambda r, w: _pose_world(r, r.pose.bones["head"], (0, 0, math.sin(w * math.pi) * 28))))
         _add_v5_action(arm, "SwordDraw", 20, lambda a, nf: _anim_simple_pose(a, nf, lambda r, w: _pose_world(r, r.pose.bones["upperarm_r"], (w * 48, 12, w * 30))))
+        _add_v5_action(arm, "SwordIdle", 48, _anim_sword_idle_v5)
+        _add_v5_action(arm, "SwordSheath", 20, lambda a, nf: _anim_simple_pose(a, nf, lambda r, w: _pose_world(r, r.pose.bones["upperarm_r"], ((1.0 - w) * 32, -w * 18, (1.0 - w) * 22))))
+        _add_v5_action(arm, "PushCart", 29, _anim_push_cart_v5)
         _add_v5_action(arm, "Slash", 18, lambda a, nf: _anim_slash_v5(a, nf, False))
         _add_v5_action(arm, "Slash2", 18, lambda a, nf: _anim_slash_v5(a, nf, True))
         _add_v5_action(arm, "Block", 24, lambda a, nf: _anim_simple_pose(a, nf, lambda r, w: _pose_world(r, r.pose.bones["upperarm_r"], (w * 42, -10, w * 24))))
