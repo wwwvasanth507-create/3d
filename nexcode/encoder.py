@@ -1,10 +1,9 @@
-"""Streaming chunked encoder for NEXCODE (.nxc) v1 containers.
+"""Streaming chunked encoder for NEXCODE (.nxc) v2 containers.
 
 Processes files sequentially using bounded memory (`O(chunk_size)`), never loading
-entire files into RAM. Supports empty files, arbitrary binary formats, optional
-adaptive zlib compression (only applied per-chunk when strictly smaller), optional
-AES-256-GCM authenticated encryption, optional Reed-Solomon parity blocks, and clean
-cancellation for interrupted encoding tests.
+entire files into RAM. Uses the real content-aware compression engine (Zstandard,
+zlib, LZMA, or lossless passthrough `none`), stores the selected algorithm ID directly
+in the fixed 64-byte header, and reports honest output sizes and compression percentages.
 """
 
 from __future__ import annotations
@@ -13,17 +12,19 @@ import hashlib
 import math
 import os
 import threading
+import time
 import uuid
-import zlib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import BinaryIO, Callable
 
+from .compression import compress_bytes, compute_size_report, select_compression
 from .constants import (
     CHUNK_FLAG_COMPRESSED,
     CHUNK_FLAG_ECC,
     CHUNK_FLAG_ENCRYPTED,
+    COMP_NONE,
     DEFAULT_CHUNK_SIZE,
     DEFAULT_RS_PARITY,
     DEFAULT_VISUAL_PROFILE,
@@ -59,7 +60,8 @@ class EncodingCancelledError(RuntimeError):
 class EncodeOptions:
     chunk_size: int = DEFAULT_CHUNK_SIZE
     compress: bool = True
-    compression_level: int = 6
+    compression_strategy: str = "auto"  # "auto", "zstd", "zlib", "lzma", "none"
+    compression_level: int | None = None
     password: str | None = None
     enable_ecc: bool = False
     ecc_parity_bytes: int = DEFAULT_RS_PARITY
@@ -70,19 +72,30 @@ class EncodeOptions:
 @dataclass
 class EncodeResult:
     code_id: str
+    format_version: int
     filename: str
     mime_type: str
+    content_category: str
     original_size: int
+    compressed_payload_size: int
     container_size: int
+    compression_percentage: float
+    payload_compression_percentage: float
+    encoding_overhead_bytes: int
+    is_smaller_than_original: bool
+    processing_time_ms: float
     chunk_count: int
     original_sha256: str
     container_sha256: str
-    compressed: bool
-    compressed_chunks: int
-    encrypted: bool
-    ecc_enabled: bool
-    mode: str
-    created_at: str
+    compression_alg: str
+    compression_reason: str
+    candidates_tested: dict[str, int] = field(default_factory=dict)
+    compressed: bool = False
+    compressed_chunks: int = 0
+    encrypted: bool = False
+    ecc_enabled: bool = False
+    mode: str = "SINGLE"
+    created_at: str = ""
     output_path: Path | None = None
 
 
@@ -97,6 +110,9 @@ def _validate_options(opts: EncodeOptions) -> None:
         raise ValueError(f"Unknown visual profile: {opts.visual_profile!r}")
     if opts.force_mode is not None and opts.force_mode not in {"SINGLE", "SEGMENTED"}:
         raise ValueError(f"Invalid force_mode: {opts.force_mode!r}")
+    valid_strategies = {"auto", "zstd", "zlib", "lzma", "none"}
+    if opts.compression_strategy.lower() not in valid_strategies:
+        raise ValueError(f"Unknown compression_strategy: {opts.compression_strategy!r}")
 
 
 def encode_stream(
@@ -110,7 +126,8 @@ def encode_stream(
     progress_cb: ProgressCallback | None = None,
     cancel_event: threading.Event | None = None,
 ) -> EncodeResult:
-    """Encode an arbitrary binary stream into an NXC v1 container with bounded memory."""
+    """Encode an arbitrary binary stream into a self-contained NXC v2 container."""
+    t_start = time.perf_counter()
     opts = options or EncodeOptions()
     _validate_options(opts)
 
@@ -122,20 +139,35 @@ def encode_stream(
     code_id_str = format_code_id(code_id_raw)
     created_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
 
-    # Peek first chunk for MIME sniffing without altering the stream bytes
+    # Peek first chunk for content MIME sniffing AND real compression algorithm selection
     first_chunk = in_stream.read(opts.chunk_size) if original_size > 0 else b""
-    mime_type = declared_mime if declared_mime and "/" in declared_mime else detect_mime_type(safe_name, first_chunk[:64])
+    sniffed_mime = detect_mime_type(safe_name, first_chunk[:64])
+    mime_type = (
+        sniffed_mime
+        if sniffed_mime != "application/octet-stream"
+        else (declared_mime if declared_mime and "/" in declared_mime else sniffed_mime)
+    )
 
     chunk_count = 0 if original_size == 0 else math.ceil(original_size / opts.chunk_size)
+
+    # Run content-aware compression selection on a bounded sample (<= 256 KiB)
+    effective_strategy = opts.compression_strategy.lower() if opts.compress else "none"
+    choice = select_compression(
+        sample=first_chunk[: min(len(first_chunk), 256 * 1024)],
+        mime_type=mime_type,
+        original_size=original_size,
+        strategy=effective_strategy,
+    )
+    selected_alg_id = choice.alg_id
+    selected_alg_name = choice.alg_name
 
     # Encryption context (optional AES-256-GCM)
     enc_ctx = EncryptionContext.create(opts.password) if opts.password else None
 
-    # Determine container mode (refined after visual generation if needed)
     mode = opts.force_mode or ("SINGLE" if original_size <= 2048 else "SEGMENTED")
 
     flags = 0
-    if opts.compress:
+    if selected_alg_id != COMP_NONE:
         flags |= FLAG_COMPRESSED
     if enc_ctx is not None:
         flags |= FLAG_ENCRYPTED
@@ -150,8 +182,8 @@ def encode_stream(
         "mime_type": mime_type,
         "created_at": created_at,
         "mode": mode,
-        "app_version": "0.1",
-        "compression": "zlib" if opts.compress else "none",
+        "app_version": "0.2",
+        "compression": selected_alg_name,
         "encryption": enc_ctx.to_descriptor() if enc_ctx else None,
         "visual_profile": {
             "name": opts.visual_profile,
@@ -171,11 +203,13 @@ def encode_stream(
         chunk_count=chunk_count,
         metadata_len=len(meta_bytes),
         meta_crc32=crc32(meta_bytes),
+        compression_alg=selected_alg_id,
     )
 
     orig_hasher = hashlib.sha256()
     cont_hasher = hashlib.sha256()
     container_bytes = 0
+    compressed_payload_bytes = 0
 
     def write_bytes(b: bytes) -> None:
         nonlocal container_bytes
@@ -214,13 +248,16 @@ def encode_stream(
         chunk_flags = 0
         payload = raw_chunk
 
-        # Adaptive compression: only keep compressed bytes when strictly smaller
-        if opts.compress and raw_len > 0:
-            candidate = zlib.compress(raw_chunk, level=opts.compression_level)
+        # Adaptive compression: only keep compressed chunk when strictly smaller than raw
+        if selected_alg_id != COMP_NONE and raw_len > 0:
+            candidate = compress_bytes(raw_chunk, selected_alg_id, level=opts.compression_level)
             if len(candidate) < raw_len:
                 payload = candidate
                 chunk_flags |= CHUNK_FLAG_COMPRESSED
                 compressed_chunks += 1
+
+        # Track pure payload size after compression (before encryption tag / RS parity framing)
+        compressed_payload_bytes += len(payload)
 
         if opts.enable_ecc and len(payload) > 0:
             chunk_flags |= CHUNK_FLAG_ECC
@@ -265,19 +302,38 @@ def encode_stream(
     )
     write_bytes(footer.pack())
 
+    elapsed_ms = (time.perf_counter() - t_start) * 1000.0
+    metrics = compute_size_report(
+        original_size=bytes_read,
+        compressed_payload_size=compressed_payload_bytes,
+        container_size=container_bytes,
+        processing_time_ms=elapsed_ms,
+    )
+
     if progress_cb:
         progress_cb(bytes_read, original_size, "complete")
 
     return EncodeResult(
         code_id=code_id_str,
+        format_version=NXC_FORMAT_VERSION,
         filename=safe_name,
         mime_type=mime_type,
+        content_category=choice.content_category,
         original_size=bytes_read,
+        compressed_payload_size=compressed_payload_bytes,
         container_size=container_bytes,
+        compression_percentage=float(metrics["compression_percentage"]),
+        payload_compression_percentage=float(metrics["payload_compression_percentage"]),
+        encoding_overhead_bytes=int(metrics["encoding_overhead_bytes"]),
+        is_smaller_than_original=bool(metrics["is_smaller_than_original"]),
+        processing_time_ms=float(metrics["processing_time_ms"]),
         chunk_count=chunk_index,
         original_sha256=orig_digest.hex(),
         container_sha256=cont_hasher.hexdigest(),
-        compressed=opts.compress,
+        compression_alg=selected_alg_name if compressed_chunks > 0 else "none",
+        compression_reason=choice.reason,
+        candidates_tested=choice.candidates_tested,
+        compressed=compressed_chunks > 0,
         compressed_chunks=compressed_chunks,
         encrypted=enc_ctx is not None,
         ecc_enabled=opts.enable_ecc,

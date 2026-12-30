@@ -1,7 +1,7 @@
-# NXC v1 Binary Container & NXVT Visual Frame Specification
+# NXC v1 / v2 Binary Container & NXVT Visual Frame Specification
 
-**Version:** `1` (`0x0001`)  
-**Application:** NEXCODE v0.1  
+**Current Version:** `2` (`0x0002`, backward-compatible decoder for `1`)  
+**Application:** NEXCODE v0.2  
 **Byte Order:** Big-endian (network byte order) for all multi-byte integers.
 
 ---
@@ -22,17 +22,18 @@ Empty files (`original_size == 0`) have `chunk_count == 0` and proceed directly 
 
 ### 1.1 File Header (64 bytes)
 
-Struct format: `>8sHH16sIHHQQIII`
+Struct format (v2): `>8sHH16sIHBBQQIII` (identical 64-byte size as v1 — zero extra overhead)
 
 | Offset | Size | Type | Field | Description |
 |---:|---:|---|---|---|
-| 0 | 8 | bytes | `magic` | Fixed signature: `NXC\x01\r\n\x1a\n` |
-| 8 | 2 | uint16 | `format_version` | Must be `1` (`0x0001`) |
-| 10 | 2 | uint16 | `flags` | Bit 0: zlib enabled; Bit 1: AES-256-GCM; Bit 2: segmented; Bit 3: RS ECC |
+| 0 | 8 | bytes | `magic` | `NXC\x02\r\n\x1a\n` (v2) or `NXC\x01\r\n\x1a\n` (v1) |
+| 8 | 2 | uint16 | `format_version` | `2` (or `1` for legacy containers) |
+| 10 | 2 | uint16 | `flags` | Bit 0: compression active; Bit 1: AES-256-GCM; Bit 2: segmented; Bit 3: RS ECC |
 | 12 | 16 | bytes | `code_id` | UUIDv4 raw bytes (`NXC-<UUID>`) |
 | 28 | 4 | uint32 | `chunk_size` | Nominal plaintext chunk size (`4096`..`4194304`) |
 | 32 | 2 | uint16 | `ecc_parity_bytes` | GF(2⁸) Reed-Solomon parity bytes per block (`0` if disabled) |
-| 34 | 2 | uint16 | `reserved` | Must be `0` |
+| 34 | 1 | uint8 | `compression_alg` | v2 only: `0=none`, `1=zlib`, `2=zstd`, `3=lzma` (v1: must be `0`) |
+| 35 | 1 | uint8 | `reserved` | Must be `0` |
 | 36 | 8 | uint64 | `original_size` | Exact original file size in bytes (up to ~16 EiB) |
 | 44 | 8 | uint64 | `chunk_count` | Expected number of chunk records |
 | 52 | 4 | uint32 | `metadata_len` | Byte length of UTF-8 JSON metadata (`<= 65536`) |

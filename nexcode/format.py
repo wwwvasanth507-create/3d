@@ -1,9 +1,11 @@
-"""NXC v1 Binary Container Specification — packing, unpacking, and strict validation.
+"""NXC v1/v2 Binary Container Specification — packing, unpacking, and strict validation.
 
-Container layout:
+Container layout (fixed 64-byte header, zero extra overhead in v2):
   [64-byte Header] [Metadata JSON UTF-8] [Chunk 0] [Chunk 1] ... [Chunk N-1] [64-byte Footer]
 
-All multi-byte integer fields are big-endian (network byte order).
+In v2 (`magic = NXC\\x02\\r\\n\\x1a\\n`, `version = 2`), byte offset 34 stores the
+selected compression algorithm ID (`0=none`, `1=zlib`, `2=zstd`, `3=lzma`).
+Existing v1 containers remain fully decodable (byte offset 34 = 0, zlib flag).
 """
 
 from __future__ import annotations
@@ -17,18 +19,25 @@ from typing import Any, BinaryIO
 from .constants import (
     CHUNK_HEADER_SIZE,
     CHUNK_MAGIC,
+    COMP_ID_TO_NAME,
+    COMP_NONE,
+    COMP_ZLIB,
+    FLAG_COMPRESSED,
     FOOTER_END_MAGIC,
     FOOTER_MAGIC,
     FOOTER_SIZE,
     HEADER_SIZE,
     MAX_METADATA_BYTES,
     NXC_FORMAT_VERSION,
+    NXC_FORMAT_VERSION_V1,
     NXC_MAGIC,
+    NXC_MAGIC_V1,
 )
 from .ecc import crc32
 from .security import SecurityError, validate_metadata
 
-HEADER_STRUCT = struct.Struct(">8sHH16sIHHQQIII")
+# v2 header packs compression_alg (uint8) + reserved (uint8) in offsets 34..35 (still exact 64 bytes!)
+HEADER_STRUCT = struct.Struct(">8sHH16sIHBBQQIII")
 CHUNK_HEADER_STRUCT = struct.Struct(">4sQIIB3s")
 CHUNK_CRC_STRUCT = struct.Struct(">I")
 FOOTER_STRUCT = struct.Struct(">8s32sQQI4s")
@@ -71,20 +80,28 @@ class NXCHeader:
     chunk_count: int
     metadata_len: int
     meta_crc32: int
+    compression_alg: int = COMP_NONE
 
     @property
     def code_id(self) -> str:
         return format_code_id(self.code_id_bytes)
 
+    @property
+    def compression_name(self) -> str:
+        return COMP_ID_TO_NAME.get(self.compression_alg, "unknown")
+
     def pack(self) -> bytes:
+        magic = NXC_MAGIC if self.format_version == NXC_FORMAT_VERSION else NXC_MAGIC_V1
+        comp_byte = self.compression_alg if self.format_version >= 2 else 0
         prefix = struct.pack(
-            ">8sHH16sIHHQQI",
-            NXC_MAGIC,
+            ">8sHH16sIHBBQQI",
+            magic,
             self.format_version,
             self.flags,
             self.code_id_bytes,
             self.chunk_size,
             self.ecc_parity_bytes,
+            comp_byte,
             0,
             self.original_size,
             self.chunk_count,
@@ -154,7 +171,7 @@ def read_exact(stream: BinaryIO, n: int, label: str = "data") -> bytes:
 
 
 def read_header_and_metadata(stream: BinaryIO) -> tuple[NXCHeader, dict[str, Any]]:
-    """Read and strictly verify the 64-byte NXC header and JSON metadata block."""
+    """Read and strictly verify the 64-byte NXC v1/v2 header and JSON metadata block."""
     raw_header = read_exact(stream, HEADER_SIZE, "header")
     (
         magic,
@@ -163,6 +180,7 @@ def read_header_and_metadata(stream: BinaryIO) -> tuple[NXCHeader, dict[str, Any
         code_id_bytes,
         chunk_size,
         ecc_parity_bytes,
+        comp_alg,
         reserved,
         original_size,
         chunk_count,
@@ -174,9 +192,11 @@ def read_header_and_metadata(stream: BinaryIO) -> tuple[NXCHeader, dict[str, Any
     if magic[:3] != b"NXC":
         raise FormatError("Not a valid NEXCODE container (bad magic signature).")
 
-    if magic != NXC_MAGIC or version != NXC_FORMAT_VERSION:
+    is_v1 = magic == NXC_MAGIC_V1 and version == NXC_FORMAT_VERSION_V1
+    is_v2 = magic == NXC_MAGIC and version == NXC_FORMAT_VERSION
+    if not (is_v1 or is_v2):
         raise UnsupportedVersionError(
-            f"Unsupported NEXCODE format version {version} (this decoder supports v{NXC_FORMAT_VERSION})."
+            f"Unsupported NEXCODE format version {version} (this decoder supports v1 and v2)."
         )
 
     expected_crc = crc32(raw_header[:56])
@@ -188,6 +208,15 @@ def read_header_and_metadata(stream: BinaryIO) -> tuple[NXCHeader, dict[str, Any
 
     if reserved != 0:
         raise FormatError("Unexpected non-zero reserved header field.")
+    if is_v1:
+        if comp_alg != 0:
+            raise FormatError("Unexpected non-zero reserved header field in v1 container.")
+        effective_comp = COMP_ZLIB if (flags & FLAG_COMPRESSED) else COMP_NONE
+    else:
+        if comp_alg not in COMP_ID_TO_NAME:
+            raise FormatError(f"Unsupported compression algorithm ID {comp_alg} in v2 header.")
+        effective_comp = comp_alg
+
     if chunk_size <= 0:
         raise FormatError("Invalid chunk size in container header.")
     if metadata_len == 0 or metadata_len > MAX_METADATA_BYTES:
@@ -224,6 +253,7 @@ def read_header_and_metadata(stream: BinaryIO) -> tuple[NXCHeader, dict[str, Any
         chunk_count=chunk_count,
         metadata_len=metadata_len,
         meta_crc32=meta_crc,
+        compression_alg=effective_comp,
     )
     return header, meta
 

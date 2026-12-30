@@ -1,47 +1,41 @@
-# NEXCODE v0.1
+# NEXCODE v0.2
 
-**Universal File-to-Code Encoding, Scanning & Recovery Technology**
+**Stateless Universal File-to-Code Encoding, Compression, Scanning & Recovery**
 
-NEXCODE converts any digital file — byte for byte — into a self-contained, versioned, SHA-256-verified `.nxc` binary container and scannable 2D visual matrix code (Mode A single code or Mode B multi-tile indexed set). Decoding, verification, preview, and download work 100% offline.
+NEXCODE v0.2 fixes two core architectural requirements:
+1. **Zero Original File Storage on Render:** Uploaded files are processed strictly inside scoped temporary directories deleted immediately after encoding/decoding (or via FastAPI `BackgroundTask` after streaming finishes). No server-side database, library folder, or file URL substitutes for the encoded payload. Your **My Codes** library lives strictly inside your browser's **IndexedDB**.
+2. **Real Content-Aware Compression (`NXC v2`):** Supports **Zstandard (`zstd`)**, **zlib (`DEFLATE`)**, **LZMA/XZ**, and **lossless passthrough (`none`)**. Already-compressed formats (`JPG`, `PNG`, `WEBP`, `MP4`, `MKV`, `MP3`, `ZIP`, `RAR`, `7Z`) are preserved losslessly when recompression does not shrink them.
 
 ## Quick Start
 
+### Web App (Local or Render)
 ```bash
 pip install -r requirements.txt
 uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
-Open `http://localhost:8000` in your browser.
+### Offline Streaming CLI (Recommended for Multi-GB / 100 GB Files)
+```bash
+python3 -m nexcode.cli encode input.bin output.nxc --strategy auto
+python3 -m nexcode.cli inspect output.nxc
+python3 -m nexcode.cli decode output.nxc recovered.bin
+```
+
+### Client-Side Web Worker
+Select **On-Device Web Worker** on the **Create** page (or drop any unencrypted `none`/`zlib` `.nxc` on the **Scan** page) to encode and decode **100% locally in your browser** — original files never leave your device.
 
 ## Run Automated Tests
-
 ```bash
 python3 -m pytest -v
 ```
 
-Latest run: **52 passed, 0 failed**.
-
-## Features
-
-- **Any File Format:** PDF, JPG/JPEG/PNG/WEBP, MP4/MKV/AVI/MOV, MP3/WAV/FLAC, ZIP/RAR/7Z, DOC/DOCX/XLSX/PPTX, TXT/CSV/JSON, EXE, and arbitrary extensionless binary files.
-- **Mode A (Single Visual Code):** Fits self-contained `.nxc` payloads inside one scannable monochrome 2D matrix PNG.
-- **Mode B (Segmented Visual / Large Files):** Splits larger containers into indexed visual tiles sharing one logical `code_id` (plus contact sheet & ZIP bundle), and streams arbitrarily large files as `.nxc` containers with bounded memory.
-- **Error Detection & Recovery:** IEEE CRC-32 + SHA-256 end-to-end verification + interleaved GF(2⁸) Reed-Solomon error correction (pure Python).
-- **Optional Security Layers:** Adaptive zlib compression and AES-256-GCM authenticated encryption with `scrypt` KDF.
-- **Scanner:** Live WebRTC camera capture (Mode A & multi-segment Mode B), multi-image upload (order-independent reassembly), and `.nxc` container import with OpenCV perspective rectification.
-- **Web Interface:** Home, Create NEXCODE, Scan NEXCODE, My Codes, and Settings (with Local Offline Mode, optional Cloud Mode adapter, Light/Dark theme, and capacity calculator).
+## Deploy on Render (Stateless)
+This repository includes [render.yaml](render.yaml) (Python 3.12, `singapore` region, `/api/health` check):
+1. Open [render.com](https://render.com) → **New +** → **Blueprint** → connect `wwwvasanth507-create/3d` (`main`).
+2. Render deploys NEXCODE statelessly with **zero persistent user-file storage**.
+3. Save/export your self-contained `.nxc` container or visual PNG/ZIP to keep copies permanently.
 
 ## Documentation
-
-- [Binary Container & Visual Frame Spec (`NXC v1` / `NXVT v1`)](docs/NXC_SPEC_V1.md)
-- [Architecture, Security & Honest Capacity Analysis](docs/ARCHITECTURE.md)
-
-## Deploy on Render
-
-This repository includes [render.yaml](render.yaml) (Python 3.12, `singapore` region, `/api/health` check):
-
-1. Open [render.com](https://render.com) → **New +** → **Blueprint** (or **Web Service**).
-2. Connect `wwwvasanth507-create/3d` (`main` branch).
-3. Render automatically reads `render.yaml` (Build: `pip install -r requirements.txt`, Start: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`).
-4. Note: Render's **Free tier** uses ephemeral storage (`/tmp/nexcode_data`). Saved codes under **My Codes** reset when the service sleeps/redeploys — always export/download your self-contained `.nxc` container or visual PNG/ZIP to keep copies permanently.
-
+- [Binary Container & Visual Frame Spec (`NXC v1/v2` / `NXVT v1`)](docs/NXC_SPEC_V1.md)
+- [Migration Guide: v0.1 → v0.2](docs/MIGRATION_V01_TO_V02.md)
+- [Architecture, Security & Capacity Analysis](docs/ARCHITECTURE.md)

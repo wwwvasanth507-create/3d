@@ -1,24 +1,52 @@
-/* NEXCODE v0.1 — Main Single-Page Application Logic */
+/* NEXCODE v0.2 — Main SPA Controller
+   Supports both:
+   - Client-side Web Worker processing (original files NEVER leave the device)
+   - Stateless Zero-Storage API (Zstandard, LZMA, AES-256-GCM, RS ECC, OpenCV visual scanning)
+   All saved codes live strictly in the user's browser IndexedDB (never on Render). */
 
 (() => {
+  const MAX_BROWSER_WARN_BYTES = 100 * 1024 * 1024; // 100 MiB warning threshold
+  const MAX_INLINE_API_BYTES = 16 * 1024 * 1024;    // 16 MiB inline JSON threshold
+
+  const PREFS_KEY = "nexcode_v2_prefs";
+  const DEFAULT_PREFS = {
+    default_visual_profile: "standard",
+    max_visual_tiles: 256,
+    include_caption: true,
+    dark_mode: false,
+  };
+
+  function loadPrefs() {
+    try {
+      return { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(PREFS_KEY) || "{}") };
+    } catch (_) {
+      return { ...DEFAULT_PREFS };
+    }
+  }
+
+  function savePrefs(p) {
+    localStorage.setItem(PREFS_KEY, JSON.stringify(p));
+  }
+
   const state = {
+    prefs: loadPrefs(),
     selectedEncodeFile: null,
-    lastEncoded: null,
+    lastEncoded: null,     // includes Blob `nxcBlob`, optional `pngBlob`, `zipBlob`
+    activeObjectUrls: [],
     scanImages: [],
     scanNxcFile: null,
     codesCache: [],
-    currentRecovered: null,
+    currentRecovered: null, // includes `blob`, `objectUrl`
     previewVisible: false,
   };
 
-  // ---------- Helpers ----------
   const $ = (id) => document.getElementById(id);
 
   function fmtBytes(n) {
     if (n === 0) return "0 B";
     if (!Number.isFinite(n)) return "—";
     const units = ["B", "KB", "MB", "GB", "TB"];
-    const i = Math.min(units.length - 1, Math.floor(Math.log(n) / Math.log(1024)));
+    const i = Math.min(units.length - 1, Math.floor(Math.log(Math.abs(n)) / Math.log(1024)));
     const val = n / Math.pow(1024, i);
     return `${val < 10 && i > 0 ? val.toFixed(2) : val.toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
   }
@@ -42,7 +70,18 @@
     el.className = "toast";
     el.textContent = msg;
     $("toast-container").appendChild(el);
-    setTimeout(() => el.remove(), 3400);
+    setTimeout(() => el.remove(), 3600);
+  }
+
+  function revokeTempUrls() {
+    state.activeObjectUrls.forEach((u) => URL.revokeObjectURL(u));
+    state.activeObjectUrls = [];
+  }
+
+  function trackBlobUrl(blob) {
+    const url = URL.createObjectURL(blob);
+    state.activeObjectUrls.push(url);
+    return url;
   }
 
   function showProgress(prefix, pct, label) {
@@ -59,35 +98,50 @@
 
   function applyTheme(dark) {
     document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
-    localStorage.setItem("nexcode_theme", dark ? "dark" : "light");
     const chk = $("set-dark-mode");
-    if (chk) chk.checked = dark;
+    if (chk) chk.checked = Boolean(dark);
+    state.prefs.dark_mode = Boolean(dark);
+    savePrefs(state.prefs);
+  }
+
+  function runWorker(payload, onProgress) {
+    return new Promise((resolve, reject) => {
+      const worker = new Worker("/js/worker.js");
+      worker.onmessage = (ev) => {
+        if (ev.data.type === "progress") {
+          if (onProgress) onProgress(ev.data.percent, ev.data.label);
+        } else if (ev.data.type === "result") {
+          worker.terminate();
+          resolve(ev.data.data);
+        } else if (ev.data.type === "error") {
+          worker.terminate();
+          reject(new Error(ev.data.message));
+        }
+      };
+      worker.onerror = (err) => {
+        worker.terminate();
+        reject(new Error(err.message || "Web Worker error"));
+      };
+      const transfer = [];
+      if (payload.fileBuffer) transfer.push(payload.fileBuffer);
+      if (payload.nxcBuffer) transfer.push(payload.nxcBuffer);
+      worker.postMessage(payload, transfer);
+    });
   }
 
   // ---------- Navigation ----------
   function navigate(page) {
-    document.querySelectorAll(".nav-btn").forEach((b) => {
-      b.classList.toggle("active", b.dataset.page === page);
-    });
-    document.querySelectorAll(".page").forEach((p) => {
-      p.classList.toggle("active", p.id === `page-${page}`);
-    });
-    if (page !== "scan" && window.NexCamera.isRunning()) {
-      stopCameraUI();
-    }
+    document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.page === page));
+    document.querySelectorAll(".page").forEach((p) => p.classList.toggle("active", p.id === `page-${page}`));
+    if (page !== "scan" && window.NexCamera.isRunning()) stopCameraUI();
     if (page === "home") refreshHomeStats();
     if (page === "codes") refreshCodes();
-    if (page === "settings") loadSettings();
+    if (page === "settings") loadSettingsUI();
   }
 
-  document.querySelectorAll(".nav-btn").forEach((btn) => {
-    btn.addEventListener("click", () => navigate(btn.dataset.page));
-  });
-  document.querySelectorAll("[data-goto]").forEach((btn) => {
-    btn.addEventListener("click", () => navigate(btn.dataset.goto));
-  });
+  document.querySelectorAll(".nav-btn").forEach((btn) => btn.addEventListener("click", () => navigate(btn.dataset.page)));
+  document.querySelectorAll("[data-goto]").forEach((btn) => btn.addEventListener("click", () => navigate(btn.dataset.goto)));
 
-  // Scan Tabs
   document.querySelectorAll(".tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       const target = btn.dataset.tab;
@@ -98,7 +152,6 @@
     });
   });
 
-  // ---------- Dropzone Wire Helper ----------
   function wireDropzone(dropEl, inputEl, onFiles) {
     dropEl.addEventListener("click", () => inputEl.click());
     dropEl.addEventListener("keydown", (e) => {
@@ -107,42 +160,39 @@
         inputEl.click();
       }
     });
-    ["dragenter", "dragover"].forEach((ev) => {
+    ["dragenter", "dragover"].forEach((ev) =>
       dropEl.addEventListener(ev, (e) => {
         e.preventDefault();
         dropEl.classList.add("dragover");
-      });
-    });
-    ["dragleave", "drop"].forEach((ev) => {
+      })
+    );
+    ["dragleave", "drop"].forEach((ev) =>
       dropEl.addEventListener(ev, (e) => {
         e.preventDefault();
         dropEl.classList.remove("dragover");
-      });
-    });
+      })
+    );
     dropEl.addEventListener("drop", (e) => {
       if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
         onFiles(Array.from(e.dataTransfer.files));
       }
     });
     inputEl.addEventListener("change", () => {
-      if (inputEl.files && inputEl.files.length) {
-        onFiles(Array.from(inputEl.files));
-      }
+      if (inputEl.files && inputEl.files.length) onFiles(Array.from(inputEl.files));
     });
   }
 
-  // ---------- 1. Home Stats ----------
+  // ---------- 1. Home Stats (from Local IndexedDB + API profiles) ----------
   async function refreshHomeStats() {
     try {
-      const s = await window.NexAPI.stats();
-      $("stat-total-codes").textContent = String(s.total_codes);
-      $("stat-orig-bytes").textContent = fmtBytes(s.total_original_bytes);
-      $("stat-encrypted").textContent = String(s.encrypted_codes);
-      $("stat-modes").textContent = `${s.single_mode_codes} / ${s.segmented_mode_codes}`;
-      const isLocal = s.storage_mode === "local";
-      $("stat-storage-sub").textContent = isLocal ? "Local offline library" : "Optional cloud mode";
-      $("sidebar-storage-label").textContent = isLocal ? "Local Offline Mode" : "Cloud Mode (Optional)";
+      const local = await window.NexLibrary.stats();
+      $("stat-total-codes").textContent = String(local.total_codes);
+      $("stat-orig-bytes").textContent = fmtBytes(local.total_original_bytes);
+      $("stat-cont-bytes").textContent = fmtBytes(local.total_container_bytes);
+    } catch (_) {}
 
+    try {
+      const s = await window.NexAPI.stats();
       const useNotes = {
         compact: "Low-light camera scanning & small notes",
         standard: "Default balanced camera/screen profile",
@@ -161,9 +211,7 @@
           </tr>`
         )
         .join("");
-    } catch (err) {
-      toast(`Could not load status: ${err.message}`);
-    }
+    } catch (_) {}
   }
 
   // ---------- 2. Create NEXCODE ----------
@@ -178,7 +226,7 @@
         : `<span class="badge badge-accent">Mode B · Segmented</span>`;
       $("encode-est-tiles").textContent = est.within_request_tile_limit
         ? `${est.estimated_tiles.toLocaleString()} tile(s)`
-        : `${est.estimated_tiles.toLocaleString()} tiles (exceeds cap; .nxc still lossless)`;
+        : `${est.estimated_tiles.toLocaleString()} tiles (exceeds cap; .nxc lossless)`;
     } catch (_) {
       $("encode-est-tiles").textContent = "—";
     }
@@ -190,10 +238,18 @@
     state.selectedEncodeFile = f;
     $("encode-file-name").textContent = f.name;
     $("encode-file-size").textContent = `${fmtBytes(f.size)} (${f.size.toLocaleString()} B)`;
-    $("encode-file-type").textContent = f.type || "application/octet-stream (raw binary)";
+    $("encode-file-type").textContent = f.type || "application/octet-stream (content inspected)";
     $("encode-file-info").classList.remove("hidden");
     $("encode-error").classList.add("hidden");
     $("btn-start-encode").disabled = false;
+
+    const warn = $("encode-ram-warning");
+    if (f.size > MAX_BROWSER_WARN_BYTES) {
+      warn.innerHTML = `<strong>Large file (${fmtBytes(f.size)}):</strong> Browser memory limits may apply for in-browser encoding. For multi-GB / 100 GB files, use the offline streaming CLI: <span class="mono">python -m nexcode.cli encode "${escapeHtml(f.name)}" out.nxc</span>.`;
+      warn.classList.remove("hidden");
+    } else {
+      warn.classList.add("hidden");
+    }
     updateEncodeEstimate();
   }
 
@@ -212,26 +268,138 @@
     $("encode-error").classList.add("hidden");
     $("encode-result-panel").classList.add("hidden");
     $("btn-start-encode").disabled = true;
+    revokeTempUrls();
 
-    const fd = new FormData();
-    fd.append("file", f);
-    fd.append("visual_profile", $("opt-profile").value);
-    fd.append("compress", $("opt-compress").checked ? "true" : "false");
-    fd.append("enable_ecc", $("opt-ecc").checked ? "true" : "false");
-    fd.append("chunk_size", $("opt-chunk-size").value);
-    fd.append("save_to_library", $("opt-save-lib").checked ? "true" : "false");
+    const engine = $("opt-engine").value;
+    const strategy = $("opt-comp-strategy").value;
+    const profile = $("opt-profile").value;
+    const chunkSize = Number($("opt-chunk-size").value);
     const pw = $("opt-password").value;
-    if (pw) fd.append("password", pw);
+    const enableEcc = $("opt-ecc").checked;
+    const saveLocal = $("opt-save-lib").checked;
 
-    showProgress("encode", 5, "Uploading file…");
     try {
-      const res = await window.NexAPI.encodeFile(fd, (pct) => {
-        showProgress("encode", Math.min(95, pct), pct < 100 ? "Uploading stream…" : "Encoding container & visual matrix…");
-      });
+      let result = null;
+      let nxcBlob = null;
+      let pngBlob = null;
+      let sheetBlob = null;
+      let zipBlob = null;
+      let tilePreviewUrls = [];
+
+      if (engine === "browser") {
+        if (pw || enableEcc) {
+          throw new Error("AES-256-GCM encryption and RS ECC require the Stateless API engine (or uncheck them for 100% browser-local encoding).");
+        }
+        if (strategy === "zstd" || strategy === "lzma") {
+          toast(`Browser Web Worker supports zlib/none natively; switching to Stateless API for ${strategy} (zero server storage).`);
+        } else {
+          showProgress("encode", 10, "Reading file locally in browser…");
+          const buf = await f.arrayBuffer();
+          const workerRes = await runWorker(
+            {
+              cmd: "encode",
+              fileBuffer: buf,
+              filename: f.name,
+              declaredMime: f.type || "application/octet-stream",
+              compress: strategy !== "none",
+              chunkSize,
+              visualProfile: profile,
+            },
+            (pct, label) => showProgress("encode", pct, label)
+          );
+          nxcBlob = new Blob([workerRes.nxc_buffer], { type: "application/octet-stream" });
+          delete workerRes.nxc_buffer;
+          result = workerRes;
+        }
+      }
+
+      if (!result) {
+        // Stateless zero-storage API
+        const fd = new FormData();
+        fd.append("file", f);
+        fd.append("visual_profile", profile);
+        fd.append("compression_strategy", strategy);
+        fd.append("compress", strategy === "none" ? "false" : "true");
+        fd.append("enable_ecc", enableEcc ? "true" : "false");
+        fd.append("chunk_size", String(chunkSize));
+        fd.append("max_visual_tiles", String(state.prefs.max_visual_tiles));
+        fd.append("include_caption", state.prefs.include_caption ? "true" : "false");
+        if (pw) fd.append("password", pw);
+
+        if (f.size > MAX_INLINE_API_BYTES) {
+          showProgress("encode", 25, "Streaming to stateless API (zero persistence)…");
+          const { blob, stats } = await window.NexAPI.encodeStream(fd);
+          nxcBlob = blob;
+          result = { ...stats, processing_location: "stateless_api_stream", total_tiles: 0, tiles_generated: false, mode: "SEGMENTED" };
+        } else {
+          showProgress("encode", 10, "Uploading to stateless API (temp wiped after encode)…");
+          const apiRes = await window.NexAPI.encodeFile(fd, (pct) => {
+            showProgress("encode", Math.min(92, pct), pct < 100 ? "Sending stream…" : "Compressing & generating visual matrix…");
+          });
+          nxcBlob = new Blob([window.NexAPI.b64ToBytes(apiRes.nxc_b64)], { type: "application/octet-stream" });
+          if (apiRes.visual_png_b64) {
+            pngBlob = new Blob([window.NexAPI.b64ToBytes(apiRes.visual_png_b64)], { type: "image/png" });
+          }
+          if (apiRes.contact_sheet_b64) {
+            sheetBlob = new Blob([window.NexAPI.b64ToBytes(apiRes.contact_sheet_b64)], { type: "image/png" });
+          }
+          if (apiRes.tiles_zip_b64) {
+            zipBlob = new Blob([window.NexAPI.b64ToBytes(apiRes.tiles_zip_b64)], { type: "application/zip" });
+          }
+          if (Array.isArray(apiRes.tiles_preview_b64)) {
+            tilePreviewUrls = apiRes.tiles_preview_b64.filter(Boolean).map((b64) => trackBlobUrl(new Blob([window.NexAPI.b64ToBytes(b64)], { type: "image/png" })));
+          }
+          result = apiRes;
+        }
+      }
+
       showProgress("encode", 100, "Complete");
-      state.lastEncoded = res;
-      renderEncodeResult(res);
-      toast(`NEXCODE created: ${res.code_id}`);
+      const entry = {
+        ...result,
+        nxcBlob,
+        pngBlob,
+        sheetBlob,
+        zipBlob,
+        tilePreviewUrls,
+        saved: false,
+      };
+      // Strip huge base64 strings before saving to IndexedDB
+      delete entry.nxc_b64;
+      delete entry.visual_png_b64;
+      delete entry.contact_sheet_b64;
+      delete entry.tiles_zip_b64;
+      delete entry.tiles_preview_b64;
+
+      if (saveLocal) {
+        await window.NexLibrary.put({
+          code_id: entry.code_id,
+          format_version: entry.format_version,
+          filename: entry.filename,
+          mime_type: entry.mime_type,
+          original_size: entry.original_size,
+          compressed_payload_size: entry.compressed_payload_size,
+          container_size: entry.container_size,
+          compression_percentage: entry.compression_percentage,
+          encoding_overhead_bytes: entry.encoding_overhead_bytes,
+          is_smaller_than_original: entry.is_smaller_than_original,
+          compression_alg: entry.compression_alg,
+          original_sha256: entry.original_sha256,
+          encrypted: entry.encrypted,
+          ecc_enabled: entry.ecc_enabled,
+          mode: entry.mode,
+          visual_profile: entry.visual_profile,
+          processing_location: entry.processing_location,
+          created_at: entry.created_at,
+          nxcBlob: entry.nxcBlob,
+          pngBlob: entry.pngBlob || null,
+          zipBlob: entry.zipBlob || null,
+        });
+        entry.saved = true;
+      }
+
+      state.lastEncoded = entry;
+      renderEncodeResult(entry);
+      toast(`NEXCODE created (${entry.processing_location === "browser_worker" ? "100% in browser" : "stateless API"})`);
       refreshHomeStats();
     } catch (err) {
       $("encode-error").textContent = err.message;
@@ -244,19 +412,41 @@
 
   function renderEncodeResult(res) {
     $("encode-result-panel").classList.remove("hidden");
+    $("res-orig-size").textContent = `${fmtBytes(res.original_size)}`;
+    $("res-comp-payload").textContent = `${fmtBytes(res.compressed_payload_size)}`;
+    $("res-cont-size").textContent = `${fmtBytes(res.container_size)}`;
+
+    const pct = Number(res.compression_percentage || 0);
+    if (res.is_smaller_than_original) {
+      $("res-comp-pct").innerHTML = `<span class="badge badge-ok">${pct.toFixed(2)}% smaller</span>`;
+    } else if (res.original_size === 0) {
+      $("res-comp-pct").textContent = "0.00% (empty file)";
+    } else {
+      $("res-comp-pct").innerHTML = `<span class="badge badge-warn">${pct.toFixed(2)}% (larger: container overhead)</span>`;
+    }
+
+    $("res-overhead").textContent = `${fmtBytes(res.encoding_overhead_bytes)} (${Number(res.encoding_overhead_bytes).toLocaleString()} B)`;
+    $("res-comp-alg").textContent = `${res.compression_alg || "none"} (${res.content_category || "binary"})`;
+    $("res-time-ms").textContent = `${Number(res.processing_time_ms || 0).toFixed(1)} ms`;
     $("res-code-id").textContent = res.code_id;
+    $("res-proc-loc").textContent = res.processing_location === "browser_worker"
+      ? "Local Web Worker (never uploaded)"
+      : "Stateless API (temp wiped immediately)";
     $("res-sha256").textContent = res.original_sha256;
-    $("res-sizes").textContent = `${fmtBytes(res.original_size)} → ${fmtBytes(res.container_size)}`;
-    $("res-chunks-tiles").textContent = `${res.chunk_count} chunk(s) · ${res.total_tiles.toLocaleString()} tile(s)`;
+
+    const candParts = res.candidates_tested
+      ? Object.entries(res.candidates_tested).map(([k, v]) => `${k}: ${fmtBytes(v)}`).join(" · ")
+      : "";
+    $("res-comp-reason").innerHTML = `<strong>Compression Decision:</strong> ${escapeHtml(res.compression_reason || "")}` +
+      (candParts ? `<div class="mono" style="margin-top:4px; font-size:12px;">Tested on sample → ${escapeHtml(candParts)}</div>` : "");
 
     const badges = [];
-    badges.push(`<span class="badge ${res.mode === "SINGLE" ? "badge-ok" : "badge-accent"}">Mode ${res.mode === "SINGLE" ? "A · SINGLE" : "B · SEGMENTED"}</span>`);
+    badges.push(`<span class="badge">NXC v${res.format_version || 2}</span>`);
+    badges.push(`<span class="badge ${res.processing_location === "browser_worker" ? "badge-ok" : "badge-accent"}">${res.processing_location === "browser_worker" ? "ON-DEVICE" : "ZERO-STORAGE API"}</span>`);
     if (res.encrypted) badges.push(`<span class="badge badge-warn">AES-256-GCM</span>`);
     if (res.ecc_enabled) badges.push(`<span class="badge">RS ECC</span>`);
-    if (res.saved) badges.push(`<span class="badge badge-ok">SAVED</span>`);
     $("encode-result-badges").innerHTML = badges.join("");
 
-    // Visual note (honest cap warning for huge files)
     if (res.visual_note) {
       $("res-visual-note").textContent = res.visual_note;
       $("res-visual-note").classList.remove("hidden");
@@ -264,41 +454,46 @@
       $("res-visual-note").classList.add("hidden");
     }
 
-    // Export links
-    $("btn-export-nxc").href = res.urls.nxc_download;
-    if (res.urls.single_png) {
-      $("btn-export-png").href = res.urls.single_png;
+    const stem = (res.filename || "nexcode").replace(/\.[^.]+$/, "");
+    $("btn-export-nxc").href = trackBlobUrl(res.nxcBlob);
+    $("btn-export-nxc").download = `${stem}.nxc`;
+
+    $("btn-save-code").textContent = res.saved ? "Saved Locally (My Codes)" : "Save to Device (My Codes)";
+    $("btn-save-code").disabled = Boolean(res.saved);
+
+    if (res.pngBlob) {
+      $("btn-export-png").href = trackBlobUrl(res.pngBlob);
+      $("btn-export-png").download = `${stem}_nexcode.png`;
       $("btn-export-png").classList.remove("hidden");
+      $("btn-gen-visual").classList.add("hidden");
     } else {
       $("btn-export-png").classList.add("hidden");
+      $("btn-gen-visual").classList.toggle("hidden", Boolean(res.zipBlob));
     }
-    if (res.urls.tiles_zip) {
-      $("btn-export-zip").href = res.urls.tiles_zip;
+
+    if (res.zipBlob) {
+      $("btn-export-zip").href = trackBlobUrl(res.zipBlob);
+      $("btn-export-zip").download = `${res.code_id}_tiles.zip`;
       $("btn-export-zip").classList.remove("hidden");
     } else {
       $("btn-export-zip").classList.add("hidden");
     }
 
-    // Save button state
-    $("btn-save-code").textContent = res.saved ? "Saved in My Codes" : "Save NEXCODE";
-    $("btn-save-code").disabled = Boolean(res.saved);
-
-    // Visual stage
     const stage = $("res-visual-stage");
     const grid = $("res-tile-grid");
     grid.innerHTML = "";
-    if (res.urls.single_png) {
+    if (res.pngBlob) {
       stage.classList.remove("hidden");
-      $("res-visual-img").src = res.urls.single_png;
-      $("res-visual-caption").textContent = `Single self-contained visual NEXCODE (${res.visual_profile} profile)`;
+      $("res-visual-img").src = trackBlobUrl(res.pngBlob);
+      $("res-visual-caption").textContent = `Mode A single visual NEXCODE (${res.visual_profile})`;
       grid.classList.add("hidden");
-    } else if (res.urls.contact_sheet) {
+    } else if (res.sheetBlob) {
       stage.classList.remove("hidden");
-      $("res-visual-img").src = res.urls.contact_sheet;
-      $("res-visual-caption").textContent = `Mode B contact sheet — ${res.total_tiles} indexed visual tiles under one logical Code ID`;
-      if (res.urls.tiles && res.urls.tiles.length) {
+      $("res-visual-img").src = trackBlobUrl(res.sheetBlob);
+      $("res-visual-caption").textContent = `Mode B contact sheet — ${res.total_tiles} indexed tiles`;
+      if (res.tilePreviewUrls && res.tilePreviewUrls.length) {
         grid.classList.remove("hidden");
-        res.urls.tiles.forEach((url, idx) => {
+        res.tilePreviewUrls.forEach((url, idx) => {
           const item = document.createElement("div");
           item.className = "tile-thumb";
           item.innerHTML = `<img src="${url}" alt="Segment ${idx + 1}" /><span>Seg ${idx + 1}/${res.total_tiles}</span>`;
@@ -314,14 +509,62 @@
     }
   }
 
-  $("btn-save-code").addEventListener("click", async () => {
-    if (!state.lastEncoded) return;
+  $("btn-gen-visual").addEventListener("click", async () => {
+    const r = state.lastEncoded;
+    if (!r || !r.nxcBlob) return;
     try {
-      await window.NexAPI.saveCode(state.lastEncoded.code_id);
-      state.lastEncoded.saved = true;
-      $("btn-save-code").textContent = "Saved in My Codes";
+      toast("Rendering visual matrix from .nxc container (stateless)…");
+      const vis = await window.NexAPI.renderVisualFromNxc(
+        r.nxcBlob,
+        `${r.code_id}.nxc`,
+        r.visual_profile || "standard",
+        state.prefs.max_visual_tiles,
+        state.prefs.include_caption
+      );
+      r.mode = vis.mode;
+      r.total_tiles = vis.total_tiles;
+      r.tiles_generated = vis.tiles_generated;
+      r.visual_note = vis.visual_note;
+      if (vis.visual_png_b64) r.pngBlob = new Blob([window.NexAPI.b64ToBytes(vis.visual_png_b64)], { type: "image/png" });
+      if (vis.contact_sheet_b64) r.sheetBlob = new Blob([window.NexAPI.b64ToBytes(vis.contact_sheet_b64)], { type: "image/png" });
+      if (vis.tiles_zip_b64) r.zipBlob = new Blob([window.NexAPI.b64ToBytes(vis.tiles_zip_b64)], { type: "application/zip" });
+      renderEncodeResult(r);
+    } catch (err) {
+      toast(`Visual render failed: ${err.message}`);
+    }
+  });
+
+  $("btn-save-code").addEventListener("click", async () => {
+    const r = state.lastEncoded;
+    if (!r) return;
+    try {
+      await window.NexLibrary.put({
+        code_id: r.code_id,
+        format_version: r.format_version,
+        filename: r.filename,
+        mime_type: r.mime_type,
+        original_size: r.original_size,
+        compressed_payload_size: r.compressed_payload_size,
+        container_size: r.container_size,
+        compression_percentage: r.compression_percentage,
+        encoding_overhead_bytes: r.encoding_overhead_bytes,
+        is_smaller_than_original: r.is_smaller_than_original,
+        compression_alg: r.compression_alg,
+        original_sha256: r.original_sha256,
+        encrypted: r.encrypted,
+        ecc_enabled: r.ecc_enabled,
+        mode: r.mode,
+        visual_profile: r.visual_profile,
+        processing_location: r.processing_location,
+        created_at: r.created_at,
+        nxcBlob: r.nxcBlob,
+        pngBlob: r.pngBlob || null,
+        zipBlob: r.zipBlob || null,
+      });
+      r.saved = true;
+      $("btn-save-code").textContent = "Saved Locally (My Codes)";
       $("btn-save-code").disabled = true;
-      toast("Saved to My Codes library.");
+      toast("Saved to browser IndexedDB (My Codes).");
       refreshHomeStats();
     } catch (err) {
       toast(`Save failed: ${err.message}`);
@@ -329,22 +572,95 @@
   });
 
   $("btn-verify-now").addEventListener("click", async () => {
-    if (!state.lastEncoded) return;
+    const r = state.lastEncoded;
+    if (!r || !r.nxcBlob) return;
     const pw = $("opt-password").value;
     navigate("scan");
+    await decodeNxcBlob(new File([r.nxcBlob], `${r.code_id}.nxc`, { type: "application/octet-stream" }), pw);
+  });
+
+  // ---------- 3. Scan & Offline Decode ----------
+  async function decodeNxcBlob(file, password) {
+    $("scan-error").classList.add("hidden");
+    $("scan-result-panel").classList.add("hidden");
+    showProgress("scan", 20, "Attempting offline Web Worker decode…");
+
     try {
-      showProgress("scan", 45, "Decoding & verifying SHA-256…");
-      const res = await window.NexAPI.decodeSaved(state.lastEncoded.code_id, pw);
+      // Try 100% local offline Web Worker first when no password is supplied
+      if (!password && file.size <= MAX_BROWSER_WARN_BYTES) {
+        try {
+          const buf = await file.arrayBuffer();
+          const res = await runWorker({ cmd: "decode", nxcBuffer: buf });
+          const blob = new Blob([res.recovered.file_buffer], { type: res.recovered.mime_type });
+          delete res.recovered.file_buffer;
+          res.recovered.blob = blob;
+          showProgress("scan", 100, "Verified offline");
+          renderRecovered(res);
+          toast("Verified offline in browser Web Worker!");
+          return;
+        } catch (err) {
+          if (!/^NEEDS_API_/.test(err.message)) {
+            throw err;
+          }
+          // Fall through cleanly to stateless API for zstd/lzma/AES/ECC
+        }
+      }
+
+      showProgress("scan", 45, "Decoding via stateless API (zero persistence)…");
+      const fd = new FormData();
+      fd.append("file", file);
+      if (password) fd.append("password", password);
+      const res = await window.NexAPI.scanContainer(fd, (pct) => {
+        showProgress("scan", Math.min(95, pct), "Verifying SHA-256 & decompressing…");
+      });
+      res.recovered.blob = new Blob([window.NexAPI.b64ToBytes(res.recovered.file_b64)], { type: res.recovered.mime_type });
+      delete res.recovered.file_b64;
       showProgress("scan", 100, "Verified");
       renderRecovered(res);
+      toast("Verified via stateless API (temp wiped).");
     } catch (err) {
       hideProgress("scan");
       $("scan-error").textContent = err.message;
       $("scan-error").classList.remove("hidden");
     }
+  }
+
+  wireDropzone($("scan-nxc-dropzone"), $("scan-nxc-input"), async (files) => {
+    const f = files[0];
+    if (!f) return;
+    state.scanNxcFile = f;
+    $("scan-error").classList.add("hidden");
+    $("inspect-nxc-box").classList.add("hidden");
+    $("btn-decode-nxc").disabled = false;
+    try {
+      const info = await window.NexAPI.inspectNxc(f);
+      $("inspect-nxc-kv").innerHTML = `
+        <div class="kv-item"><div class="kv-label">Filename</div><div class="kv-val mono">${escapeHtml(info.filename)}</div></div>
+        <div class="kv-item"><div class="kv-label">Code ID</div><div class="kv-val mono">${escapeHtml(info.code_id)}</div></div>
+        <div class="kv-item"><div class="kv-label">Format / Compression</div><div class="kv-val mono">NXC v${info.format_version} · ${escapeHtml(info.compression_alg || "none")}</div></div>
+        <div class="kv-item"><div class="kv-label">Original Size</div><div class="kv-val mono">${fmtBytes(info.original_size)} (${info.original_size.toLocaleString()} B)</div></div>
+        <div class="kv-item"><div class="kv-label">Encryption</div><div class="kv-val">${info.encrypted ? '<span class="badge badge-warn">AES-256-GCM</span>' : 'None'}</div></div>
+        <div class="kv-item"><div class="kv-label">Created</div><div class="kv-val">${escapeHtml(fmtDate(info.created_at))}</div></div>
+      `;
+      $("inspect-nxc-box").classList.remove("hidden");
+    } catch (_) {
+      // Offline mode: user can still click Decode & Verify .nxc directly in Web Worker!
+    }
   });
 
-  // ---------- 3. Scan NEXCODE ----------
+  $("btn-clear-scan-nxc").addEventListener("click", () => {
+    state.scanNxcFile = null;
+    $("scan-nxc-input").value = "";
+    $("inspect-nxc-box").classList.add("hidden");
+    $("btn-decode-nxc").disabled = true;
+    $("scan-error").classList.add("hidden");
+  });
+
+  $("btn-decode-nxc").addEventListener("click", async () => {
+    if (!state.scanNxcFile) return;
+    await decodeNxcBlob(state.scanNxcFile, $("scan-password").value);
+  });
+
   wireDropzone($("scan-image-dropzone"), $("scan-image-input"), (files) => {
     state.scanImages = files;
     $("scan-image-list").innerHTML = files
@@ -377,8 +693,10 @@
     showProgress("scan", 15, "Scanning visual matrix with OpenCV…");
     try {
       const res = await window.NexAPI.scanImages(fd, (pct) => {
-        showProgress("scan", Math.min(95, pct), pct < 100 ? "Uploading image(s)…" : "Rectifying & running RS decoding…");
+        showProgress("scan", Math.min(95, pct), "Rectifying & running RS decoding…");
       });
+      res.recovered.blob = new Blob([window.NexAPI.b64ToBytes(res.recovered.file_b64)], { type: res.recovered.mime_type });
+      delete res.recovered.file_b64;
       showProgress("scan", 100, "Verified");
       renderRecovered(res);
       toast("Visual NEXCODE verified and recovered.");
@@ -387,11 +705,7 @@
       $("scan-error").textContent = err.message;
       $("scan-error").classList.remove("hidden");
       if (err.payload && err.payload.status === "incomplete") {
-        renderSegmentSlots(
-          $("scan-incomplete-slots"),
-          err.payload.total_tiles,
-          err.payload.received_segments
-        );
+        renderSegmentSlots($("scan-incomplete-slots"), err.payload.total_tiles, err.payload.received_segments);
       }
     }
   });
@@ -404,70 +718,9 @@
       const ok = recSet.has(i);
       html.push(`<div class="seg-slot ${ok ? "ok" : "missing"}">${ok ? "✓" : "✕"} #${i}</div>`);
     }
-    if (total > cap) {
-      html.push(`<div class="seg-slot">+${total - cap} more</div>`);
-    }
+    if (total > cap) html.push(`<div class="seg-slot">+${total - cap} more</div>`);
     container.innerHTML = html.join("");
   }
-
-  // Container import
-  wireDropzone($("scan-nxc-dropzone"), $("scan-nxc-input"), async (files) => {
-    const f = files[0];
-    if (!f) return;
-    state.scanNxcFile = f;
-    $("scan-error").classList.add("hidden");
-    $("inspect-nxc-box").classList.add("hidden");
-    $("btn-decode-nxc").disabled = true;
-
-    try {
-      const info = await window.NexAPI.inspectNxc(f);
-      $("inspect-nxc-kv").innerHTML = `
-        <div class="kv-item"><div class="kv-label">Filename</div><div class="kv-val mono">${escapeHtml(info.filename)}</div></div>
-        <div class="kv-item"><div class="kv-label">Code ID</div><div class="kv-val mono">${escapeHtml(info.code_id)}</div></div>
-        <div class="kv-item"><div class="kv-label">Format Version</div><div class="kv-val mono">NXC v${info.format_version}</div></div>
-        <div class="kv-item"><div class="kv-label">Original Size</div><div class="kv-val mono">${fmtBytes(info.original_size)} (${info.original_size.toLocaleString()} B)</div></div>
-        <div class="kv-item"><div class="kv-label">Encryption</div><div class="kv-val">${info.encrypted ? '<span class="badge badge-warn">AES-256-GCM (password required)</span>' : 'None'}</div></div>
-        <div class="kv-item"><div class="kv-label">Created</div><div class="kv-val">${escapeHtml(fmtDate(info.created_at))}</div></div>
-      `;
-      $("inspect-nxc-box").classList.remove("hidden");
-      $("btn-decode-nxc").disabled = false;
-    } catch (err) {
-      $("scan-error").textContent = err.message;
-      $("scan-error").classList.remove("hidden");
-    }
-  });
-
-  $("btn-clear-scan-nxc").addEventListener("click", () => {
-    state.scanNxcFile = null;
-    $("scan-nxc-input").value = "";
-    $("inspect-nxc-box").classList.add("hidden");
-    $("btn-decode-nxc").disabled = true;
-    $("scan-error").classList.add("hidden");
-  });
-
-  $("btn-decode-nxc").addEventListener("click", async () => {
-    if (!state.scanNxcFile) return;
-    $("scan-error").classList.add("hidden");
-    $("scan-result-panel").classList.add("hidden");
-    const fd = new FormData();
-    fd.append("file", state.scanNxcFile);
-    const pw = $("scan-password").value;
-    if (pw) fd.append("password", pw);
-
-    showProgress("scan", 15, "Decoding & verifying SHA-256…");
-    try {
-      const res = await window.NexAPI.scanContainer(fd, (pct) => {
-        showProgress("scan", Math.min(95, pct), "Verifying container chunks & hash…");
-      });
-      showProgress("scan", 100, "Verified");
-      renderRecovered(res);
-      toast("Container decoded and SHA-256 verified.");
-    } catch (err) {
-      hideProgress("scan");
-      $("scan-error").textContent = err.message;
-      $("scan-error").classList.remove("hidden");
-    }
-  });
 
   // Camera Scanner
   function stopCameraUI() {
@@ -529,6 +782,8 @@
     try {
       showProgress("scan", 45, "Reassembling camera segments…");
       const res = await window.NexAPI.scanImages(fd);
+      res.recovered.blob = new Blob([window.NexAPI.b64ToBytes(res.recovered.file_b64)], { type: res.recovered.mime_type });
+      delete res.recovered.file_b64;
       showProgress("scan", 100, "Verified");
       renderRecovered(res);
       stopCameraUI();
@@ -539,18 +794,27 @@
     }
   });
 
-  // Recovered File Renderer
   function renderRecovered(res) {
+    if (state.currentRecovered && state.currentRecovered.objectUrl) {
+      URL.revokeObjectURL(state.currentRecovered.objectUrl);
+    }
     const rec = res.recovered;
+    const objUrl = URL.createObjectURL(rec.blob);
+    rec.objectUrl = objUrl;
     state.currentRecovered = rec;
     state.previewVisible = false;
+
     $("scan-result-panel").classList.remove("hidden");
     $("rec-filename").textContent = rec.filename;
     $("rec-code-id").textContent = `${rec.code_id} (NXC v${res.format_version})`;
     $("rec-size").textContent = `${fmtBytes(rec.size)} (${rec.size.toLocaleString()} B)`;
-    $("rec-mime").textContent = rec.mime_type;
+    $("rec-mime").textContent = `${res.compression_alg || "none"} · ${rec.mime_type}`;
     $("rec-sha256").textContent = rec.sha256;
-    $("btn-rec-download").href = `/api/recovered/${rec.token}/download`;
+    $("rec-loc-badge").textContent = res.processing_location === "browser_worker" ? "OFFLINE BROWSER" : "STATELESS API";
+    $("rec-loc-badge").className = `badge ${res.processing_location === "browser_worker" ? "badge-ok" : "badge-accent"}`;
+
+    $("btn-rec-download").href = objUrl;
+    $("btn-rec-download").download = rec.filename;
 
     const totalCorrected = (rec.corrected_symbols || 0) + (res.visual_ecc_corrected || 0);
     if (totalCorrected > 0) {
@@ -570,7 +834,7 @@
     } else {
       $("btn-rec-preview").classList.add("hidden");
       $("rec-preview-note").textContent =
-        "Inline preview is disabled for this binary/executable format for safety. The recovered file is verified and ready to download.";
+        "Inline preview is disabled for this file format for safety. The recovered file is verified and ready to download.";
       $("rec-preview-note").classList.remove("hidden");
     }
   }
@@ -585,162 +849,138 @@
       state.previewVisible = false;
       return;
     }
-    const url = `/api/recovered/${rec.token}/preview`;
     box.innerHTML = "";
     const mime = rec.mime_type;
     if (mime.startsWith("image/")) {
-      box.innerHTML = `<img src="${url}" alt="Recovered image preview" />`;
+      box.innerHTML = `<img src="${rec.objectUrl}" alt="Recovered image preview" />`;
     } else if (mime === "application/pdf") {
-      box.innerHTML = `<iframe src="${url}" title="Recovered PDF preview"></iframe>`;
+      box.innerHTML = `<iframe src="${rec.objectUrl}" title="Recovered PDF preview"></iframe>`;
     } else if (mime.startsWith("audio/")) {
-      box.innerHTML = `<audio controls src="${url}"></audio>`;
+      box.innerHTML = `<audio controls src="${rec.objectUrl}"></audio>`;
     } else if (mime.startsWith("video/")) {
-      box.innerHTML = `<video controls src="${url}"></video>`;
+      box.innerHTML = `<video controls src="${rec.objectUrl}"></video>`;
     } else {
-      try {
-        const res = await fetch(url);
-        const text = await res.text();
-        const pre = document.createElement("pre");
-        pre.textContent = text;
-        box.appendChild(pre);
-      } catch (err) {
-        box.textContent = `Preview failed: ${err.message}`;
-      }
+      const text = await rec.blob.slice(0, 128 * 1024).text();
+      const pre = document.createElement("pre");
+      pre.textContent = text;
+      box.appendChild(pre);
     }
     box.classList.remove("hidden");
     $("btn-rec-preview").textContent = "Hide Preview";
     state.previewVisible = true;
   });
 
-  // ---------- 4. My Codes ----------
+  // ---------- 4. My Codes (Local IndexedDB) ----------
   async function refreshCodes() {
     try {
-      const data = await window.NexAPI.listCodes();
-      state.codesCache = data.codes || [];
+      state.codesCache = await window.NexLibrary.list();
       renderCodesTable();
     } catch (err) {
-      toast(`Failed to load library: ${err.message}`);
+      toast(`Could not load local library: ${err.message}`);
     }
   }
 
   function renderCodesTable() {
     const q = ($("codes-search").value || "").trim().toLowerCase();
-    const list = state.codesCache.filter(
-      (c) =>
-        !q ||
-        c.filename.toLowerCase().includes(q) ||
-        c.code_id.toLowerCase().includes(q)
-    );
+    const list = state.codesCache.filter((c) => !q || c.filename.toLowerCase().includes(q) || c.code_id.toLowerCase().includes(q));
     const body = $("codes-table-body");
     if (!list.length) {
-      body.innerHTML = `<tr><td colspan="6" style="padding:28px; text-align:center; color:var(--ink-muted);">No matching NEXCODEs found.</td></tr>`;
+      body.innerHTML = `<tr><td colspan="6" style="padding:28px; text-align:center; color:var(--ink-muted);">No saved NEXCODEs in this browser yet.</td></tr>`;
       return;
     }
     body.innerHTML = list
-      .map(
-        (c) => `
+      .map((c) => {
+        const pct = Number(c.compression_percentage || 0);
+        const savingsBadge = c.is_smaller_than_original
+          ? `<span class="badge badge-ok">${pct.toFixed(1)}%</span>`
+          : `<span class="badge badge-warn">+${fmtBytes(c.container_size - c.original_size)}</span>`;
+        return `
         <tr>
-          <td>
-            <strong>${escapeHtml(c.filename)}</strong>
-            ${c.encrypted ? ' <span class="badge badge-warn">ENC</span>' : ""}
-          </td>
+          <td><strong>${escapeHtml(c.filename)}</strong>${c.encrypted ? ' <span class="badge badge-warn">ENC</span>' : ""}</td>
           <td class="mono" style="font-size:12px;">${escapeHtml(c.code_id)}</td>
-          <td><span class="badge ${c.mode === "SINGLE" ? "badge-ok" : "badge-accent"}">${c.mode}</span></td>
-          <td class="mono">${fmtBytes(c.original_size)}</td>
+          <td class="mono" style="font-size:12px;">${escapeHtml(c.compression_alg || "none")} · ${fmtBytes(c.original_size)} → ${fmtBytes(c.container_size)}</td>
+          <td>${savingsBadge}</td>
           <td style="font-size:12.5px; color:var(--ink-secondary);">${escapeHtml(fmtDate(c.created_at))}</td>
           <td>
             <div class="btn-row" style="gap:6px;">
-              <a class="btn btn-sm" href="${c.urls.nxc_download}" download>.nxc</a>
-              ${c.urls.single_png ? `<a class="btn btn-sm" href="${c.urls.single_png}" download>PNG</a>` : ""}
-              ${c.urls.tiles_zip ? `<a class="btn btn-sm" href="${c.urls.tiles_zip}" download>ZIP</a>` : ""}
+              <button class="btn btn-sm" data-exp-nxc="${escapeHtml(c.code_id)}" type="button">.nxc</button>
+              ${c.pngBlob ? `<button class="btn btn-sm" data-exp-png="${escapeHtml(c.code_id)}" type="button">PNG</button>` : ""}
               <button class="btn btn-sm" data-recover="${escapeHtml(c.code_id)}" data-enc="${c.encrypted ? "1" : "0"}" type="button">Recover</button>
               <button class="btn btn-sm btn-danger" data-delete="${escapeHtml(c.code_id)}" type="button">Delete</button>
             </div>
           </td>
-        </tr>`
-      )
+        </tr>`;
+      })
       .join("");
 
-    body.querySelectorAll("[data-delete]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const id = btn.dataset.delete;
-        if (!confirm(`Delete ${id} from local library?`)) return;
-        try {
-          await window.NexAPI.deleteCode(id);
-          toast(`Deleted ${id}`);
-          refreshCodes();
-          refreshHomeStats();
-        } catch (err) {
-          toast(`Delete failed: ${err.message}`);
-        }
-      });
-    });
-
-    body.querySelectorAll("[data-recover]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const id = btn.dataset.recover;
+    body.querySelectorAll("[data-exp-nxc]").forEach((b) =>
+      b.addEventListener("click", async () => {
+        const rec = await window.NexLibrary.get(b.dataset.expNxc);
+        if (!rec || !rec.nxcBlob) return;
+        const a = document.createElement("a");
+        const url = URL.createObjectURL(rec.nxcBlob);
+        a.href = url;
+        a.download = `${rec.filename.replace(/\.[^.]+$/, "")}.nxc`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      })
+    );
+    body.querySelectorAll("[data-exp-png]").forEach((b) =>
+      b.addEventListener("click", async () => {
+        const rec = await window.NexLibrary.get(b.dataset.expPng);
+        if (!rec || !rec.pngBlob) return;
+        const a = document.createElement("a");
+        const url = URL.createObjectURL(rec.pngBlob);
+        a.href = url;
+        a.download = `${rec.code_id}.png`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      })
+    );
+    body.querySelectorAll("[data-recover]").forEach((b) =>
+      b.addEventListener("click", async () => {
+        const rec = await window.NexLibrary.get(b.dataset.recover);
+        if (!rec || !rec.nxcBlob) return;
         let pw = "";
-        if (btn.dataset.enc === "1") {
+        if (b.dataset.enc === "1") {
           pw = prompt("This NEXCODE is encrypted. Enter password:") || "";
           if (!pw) return;
         }
         navigate("scan");
-        try {
-          showProgress("scan", 45, "Decoding & verifying SHA-256…");
-          const res = await window.NexAPI.decodeSaved(id, pw);
-          showProgress("scan", 100, "Verified");
-          renderRecovered(res);
-        } catch (err) {
-          hideProgress("scan");
-          $("scan-error").textContent = err.message;
-          $("scan-error").classList.remove("hidden");
-        }
-      });
-    });
+        await decodeNxcBlob(new File([rec.nxcBlob], `${rec.code_id}.nxc`, { type: "application/octet-stream" }), pw);
+      })
+    );
+    body.querySelectorAll("[data-delete]").forEach((b) =>
+      b.addEventListener("click", async () => {
+        const id = b.dataset.delete;
+        if (!confirm(`Delete ${id} from this browser?`)) return;
+        await window.NexLibrary.remove(id);
+        toast(`Deleted ${id} from local browser library.`);
+        refreshCodes();
+        refreshHomeStats();
+      })
+    );
   }
 
   $("codes-search").addEventListener("input", renderCodesTable);
   $("btn-refresh-codes").addEventListener("click", refreshCodes);
 
   // ---------- 5. Settings ----------
-  async function loadSettings() {
-    try {
-      const data = await window.NexAPI.getSettings();
-      const s = data.settings;
-      $("set-storage-mode").value = s.storage_mode;
-      $("set-cloud-endpoint").value = s.cloud_endpoint || "";
-      $("set-cloud-enc").checked = Boolean(s.cloud_require_encryption);
-      $("set-profile").value = s.default_visual_profile;
-      $("set-max-tiles").value = s.max_visual_tiles;
-      $("set-compress").checked = Boolean(s.default_compress);
-      $("set-caption").checked = Boolean(s.include_caption);
-      $("set-cloud-status").textContent = data.cloud_status.message;
-    } catch (err) {
-      toast(`Could not load settings: ${err.message}`);
-    }
+  function loadSettingsUI() {
+    $("set-profile").value = state.prefs.default_visual_profile;
+    $("set-max-tiles").value = state.prefs.max_visual_tiles;
+    $("set-caption").checked = Boolean(state.prefs.include_caption);
+    $("set-dark-mode").checked = Boolean(state.prefs.dark_mode);
   }
 
   $("set-dark-mode").addEventListener("change", (e) => applyTheme(e.target.checked));
-
-  $("btn-save-settings").addEventListener("click", async () => {
-    try {
-      const patch = {
-        storage_mode: $("set-storage-mode").value,
-        cloud_endpoint: $("set-cloud-endpoint").value.trim(),
-        cloud_require_encryption: $("set-cloud-enc").checked,
-        default_visual_profile: $("set-profile").value,
-        max_visual_tiles: Number($("set-max-tiles").value),
-        default_compress: $("set-compress").checked,
-        include_caption: $("set-caption").checked,
-      };
-      const data = await window.NexAPI.saveSettings(patch);
-      $("opt-profile").value = data.settings.default_visual_profile;
-      $("opt-compress").checked = Boolean(data.settings.default_compress);
-      toast("Settings saved.");
-      refreshHomeStats();
-    } catch (err) {
-      toast(`Settings error: ${err.message}`);
-    }
+  $("btn-save-settings").addEventListener("click", () => {
+    state.prefs.default_visual_profile = $("set-profile").value;
+    state.prefs.max_visual_tiles = Math.max(1, Math.min(1024, Number($("set-max-tiles").value) || 256));
+    state.prefs.include_caption = $("set-caption").checked;
+    savePrefs(state.prefs);
+    $("opt-profile").value = state.prefs.default_visual_profile;
+    toast("Preferences saved locally in browser.");
   });
 
   document.querySelectorAll(".calc-preset").forEach((btn) => {
@@ -762,7 +1002,7 @@
   });
 
   // Init
-  const savedTheme = localStorage.getItem("nexcode_theme");
-  applyTheme(savedTheme === "dark");
+  applyTheme(state.prefs.dark_mode);
+  $("opt-profile").value = state.prefs.default_visual_profile;
   refreshHomeStats();
 })();

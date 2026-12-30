@@ -1,8 +1,24 @@
-"""Protocol constants for the NEXCODE (.nxc) v1 binary container and visual frames."""
+"""Protocol constants for the NEXCODE (.nxc) v1/v2 binary container and visual frames."""
 
-# Container signature (8 bytes) — inspired by PNG's 8-byte magic header for corruption detection.
-NXC_MAGIC = b"NXC\x01\r\n\x1a\n"
-NXC_FORMAT_VERSION = 1
+# Container signatures (8 bytes)
+NXC_MAGIC_V1 = b"NXC\x01\r\n\x1a\n"
+NXC_MAGIC = b"NXC\x02\r\n\x1a\n"
+NXC_FORMAT_VERSION_V1 = 1
+NXC_FORMAT_VERSION = 2
+
+# Header compression algorithm IDs (uint8 stored at header offset 34 in v2)
+COMP_NONE = 0
+COMP_ZLIB = 1
+COMP_ZSTD = 2
+COMP_LZMA = 3
+
+COMP_ID_TO_NAME = {
+    COMP_NONE: "none",
+    COMP_ZLIB: "zlib",
+    COMP_ZSTD: "zstd",
+    COMP_LZMA: "lzma",
+}
+COMP_NAME_TO_ID = {v: k for k, v in COMP_ID_TO_NAME.items()}
 
 # Chunk record marker (4 bytes)
 CHUNK_MAGIC = b"NCK1"
@@ -48,7 +64,7 @@ DEFAULT_RS_PARITY = 16           # Corrects up to 8 byte errors per RS codeword
 VISUAL_RS_PARITY = 24            # Corrects up to 12 byte errors per RS codeword in visual tiles
 MAX_RS_BLOCK_SIZE = 255
 
-# Scrypt KDF parameters (interactive yet strong memory-hard derivation)
+# Scrypt KDF parameters
 SCRYPT_N = 16384
 SCRYPT_R = 8
 SCRYPT_P = 1
@@ -58,15 +74,16 @@ AES_SALT_LEN = 16
 AES_TAG_LEN = 16
 
 # Supported visual grid profiles: name -> (grid_size, default_module_px)
-# Total bits = grid_size^2 minus reserved border/finder/timing cells.
 VISUAL_PROFILES = {
-    "standard": (96, 8),   # Good balance for phone cameras and screens
-    "compact": (64, 10),   # Larger modules, easiest to scan in low light
-    "dense": (128, 6),     # Higher capacity per visual code (screen/high-res print)
-    "ultra": (160, 5),     # Maximum practical monochrome tile capacity
+    "standard": (96, 8),   # 996 B payload / tile
+    "compact": (64, 10),   # 426 B payload / tile
+    "dense": (128, 6),     # 1,812 B payload / tile
+    "ultra": (160, 5),     # 2,852 B payload / tile
 }
 DEFAULT_VISUAL_PROFILE = "standard"
 
-# Safety cap for generating individual PNG visual tiles in one web request
-# so accidental multi-GB visual exports do not exhaust disk space.
+# Safety cap for generating individual PNG visual tiles in one stateless API request
 MAX_VISUAL_TILES_DEFAULT = 256
+
+# Max inline base64 payload returned directly by stateless JSON API (larger files stream)
+MAX_INLINE_API_BYTES = 16 * 1024 * 1024  # 16 MiB

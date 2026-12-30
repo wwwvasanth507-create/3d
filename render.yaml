@@ -10,5 +10,5 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.8
-      - key: NEXCODE_DATA_DIR
-        value: /tmp/nexcode_data
+      # Stateless mode: no original files are persisted on disk.
+      # Requests use scoped temporary directories cleaned immediately after response.

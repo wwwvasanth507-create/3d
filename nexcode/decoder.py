@@ -1,23 +1,26 @@
-"""Streaming chunked decoder and verifier for NEXCODE (.nxc) v1 containers.
+"""Streaming chunked decoder and verifier for NEXCODE (.nxc) v1 and v2 containers.
 
-Validates format version, header/metadata CRCs, strict metadata schema, chunk order,
-payload lengths, optional Reed-Solomon parity recovery, AES-256-GCM authentication,
-and authoritative EOF footer SHA-256 digest before releasing any recovered output.
+Supports `none`, `zlib`, `zstd`, and `lzma` decompression, validates format version,
+header/metadata CRCs, strict metadata schema, chunk order, payload lengths, optional
+Reed-Solomon parity recovery, AES-256-GCM authentication, and authoritative EOF footer
+SHA-256 digest before releasing any recovered output.
 """
 
 from __future__ import annotations
 
 import hashlib
 import os
-import zlib
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, BinaryIO, Callable
 
+from .compression import decompress_bytes
 from .constants import (
     CHUNK_FLAG_COMPRESSED,
     CHUNK_FLAG_ECC,
     CHUNK_FLAG_ENCRYPTED,
+    COMP_NONE,
     FLAG_ENCRYPTED,
 )
 from .crypto import DecryptionError, EncryptionContext
@@ -49,6 +52,7 @@ class ContainerInfo:
     chunk_count: int
     chunk_size: int
     compressed: bool
+    compression_alg: str
     encrypted: bool
     ecc_enabled: bool
     ecc_parity_bytes: int
@@ -64,12 +68,11 @@ class DecodeResult:
     verified: bool
     bytes_written: int
     corrected_symbols: int
+    processing_time_ms: float = 0.0
     output_path: Path | None = None
 
 
-def inspect_container(stream: BinaryIO) -> ContainerInfo:
-    """Read and validate only the header & metadata of an `.nxc` stream."""
-    header, meta = read_header_and_metadata(stream)
+def _info_from_header(header, meta: dict[str, Any]) -> ContainerInfo:
     return ContainerInfo(
         code_id=header.code_id,
         format_version=header.format_version,
@@ -78,7 +81,8 @@ def inspect_container(stream: BinaryIO) -> ContainerInfo:
         original_size=header.original_size,
         chunk_count=header.chunk_count,
         chunk_size=header.chunk_size,
-        compressed=meta.get("compression") == "zlib",
+        compressed=header.compression_alg != COMP_NONE,
+        compression_alg=header.compression_name,
         encrypted=bool(header.flags & FLAG_ENCRYPTED),
         ecc_enabled=header.ecc_parity_bytes > 0,
         ecc_parity_bytes=header.ecc_parity_bytes,
@@ -86,6 +90,12 @@ def inspect_container(stream: BinaryIO) -> ContainerInfo:
         created_at=meta["created_at"],
         metadata=meta,
     )
+
+
+def inspect_container(stream: BinaryIO) -> ContainerInfo:
+    """Read and validate only the header & metadata of an `.nxc` v1/v2 stream."""
+    header, meta = read_header_and_metadata(stream)
+    return _info_from_header(header, meta)
 
 
 def inspect_file(nxc_path: Path) -> ContainerInfo:
@@ -99,24 +109,10 @@ def decode_stream(
     password: str | None = None,
     progress_cb: ProgressCallback | None = None,
 ) -> DecodeResult:
-    """Decode, repair (if ECC enabled), decrypt, and SHA-256-verify an `.nxc` stream."""
+    """Decode, repair (if ECC enabled), decrypt, decompress, and SHA-256-verify `.nxc` v1/v2."""
+    t_start = time.perf_counter()
     header, meta = read_header_and_metadata(in_stream)
-    info = ContainerInfo(
-        code_id=header.code_id,
-        format_version=header.format_version,
-        filename=meta["filename"],
-        mime_type=meta["mime_type"],
-        original_size=header.original_size,
-        chunk_count=header.chunk_count,
-        chunk_size=header.chunk_size,
-        compressed=meta.get("compression") == "zlib",
-        encrypted=bool(header.flags & FLAG_ENCRYPTED),
-        ecc_enabled=header.ecc_parity_bytes > 0,
-        ecc_parity_bytes=header.ecc_parity_bytes,
-        mode=meta["mode"],
-        created_at=meta["created_at"],
-        metadata=meta,
-    )
+    info = _info_from_header(header, meta)
 
     enc_ctx: EncryptionContext | None = None
     if info.encrypted:
@@ -142,7 +138,6 @@ def decode_stream(
             raise FormatError(
                 f"Chunk {expected_idx} raw_len ({ch.raw_len}) exceeds header chunk_size ({header.chunk_size})."
             )
-        # Guard against absurd stored_len allocations on corrupted headers
         max_reasonable = header.chunk_size + 65536
         if ch.stored_len > max_reasonable:
             raise FormatError(
@@ -169,7 +164,6 @@ def decode_stream(
                     ) from exc
                 payload = repaired.data
                 total_corrected += repaired.corrected_symbols
-                # Verify repaired payload matches CRC
                 if crc32(ch.pack() + payload) != stored_crc:
                     raise IntegrityError(
                         f"Chunk {expected_idx} CRC still invalid after ECC attempt."
@@ -195,12 +189,9 @@ def decode_stream(
 
         if ch.chunk_flags & CHUNK_FLAG_COMPRESSED:
             try:
-                decompressor = zlib.decompressobj()
-                raw_chunk = decompressor.decompress(payload, ch.raw_len + 1)
-                if not decompressor.eof or decompressor.unused_data:
-                    raise FormatError(f"Chunk {expected_idx} zlib stream length invalid.")
-            except zlib.error as exc:
-                raise FormatError(f"Chunk {expected_idx} decompression failed: {exc}") from exc
+                raw_chunk = decompress_bytes(payload, header.compression_alg, ch.raw_len)
+            except Exception as exc:
+                raise FormatError(f"Chunk {expected_idx} decompression failed ({info.compression_alg}): {exc}") from exc
         else:
             raw_chunk = payload
 
@@ -216,10 +207,7 @@ def decode_stream(
         if progress_cb:
             progress_cb(bytes_written, header.original_size, "decoding")
 
-    # Verify EOF footer
     footer = read_footer(in_stream)
-
-    # Check for unexpected trailing garbage bytes
     trailing = in_stream.read(1)
     if trailing:
         raise FormatError("Unexpected trailing data after NEXCODE EOF footer.")
@@ -241,6 +229,7 @@ def decode_stream(
             f"got {actual_digest.hex()}."
         )
 
+    elapsed_ms = (time.perf_counter() - t_start) * 1000.0
     if progress_cb:
         progress_cb(bytes_written, header.original_size, "verified")
 
@@ -250,6 +239,7 @@ def decode_stream(
         verified=True,
         bytes_written=bytes_written,
         corrected_symbols=total_corrected,
+        processing_time_ms=round(elapsed_ms, 2),
     )
 
 

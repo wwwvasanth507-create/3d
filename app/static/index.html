@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NEXCODE v0.1 — Universal File-to-Code Technology</title>
-  <meta name="description" content="Encode any binary file into a self-contained, SHA-256 verified NEXCODE container and scannable visual matrix, with offline scanning and lossless recovery." />
+  <title>NEXCODE v0.2 — Stateless Zero-Storage File-to-Code Technology</title>
+  <meta name="description" content="Convert any file into a self-contained NXC v2 container with real content-aware compression (Zstd/zlib/LZMA), zero server storage, client-side Web Worker encoding, and offline SHA-256 recovery." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f172a'/%3E%3Crect x='5' y='5' width='8' height='8' fill='none' stroke='%23ffffff' stroke-width='2'/%3E%3Crect x='19' y='5' width='8' height='8' fill='none' stroke='%23ffffff' stroke-width='2'/%3E%3Crect x='5' y='19' width='8' height='8' fill='none' stroke='%23ffffff' stroke-width='2'/%3E%3Crect x='19' y='19' width='4' height='4' fill='%23ffffff'/%3E%3Crect x='23' y='23' width='4' height='4' fill='%23ffffff'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="/css/styles.css" />
 </head>
@@ -24,7 +24,7 @@
         </div>
         <div>
           <div class="brand-title">NEXCODE</div>
-          <div class="brand-sub">v0.1 · Container NXC-v1</div>
+          <div class="brand-sub">v0.2 · Container NXC-v2</div>
         </div>
       </div>
 
@@ -64,9 +64,9 @@
       <div class="sidebar-footer">
         <div class="status-line">
           <span class="status-dot" id="sidebar-status-dot"></span>
-          <span id="sidebar-storage-label">Local Offline Mode</span>
+          <span id="sidebar-storage-label">Zero Server Storage</span>
         </div>
-        <div class="mono" style="font-size: 11px;">SHA-256 · AES-256-GCM · RS</div>
+        <div class="mono" style="font-size: 11px;">Zstd · zlib · LZMA · SHA-256</div>
       </div>
     </aside>
 
@@ -77,9 +77,9 @@
       <section class="page active" id="page-home">
         <div class="page-header">
           <div>
-            <div class="page-eyebrow">Universal File-to-Code System</div>
+            <div class="page-eyebrow">v0.2 · Stateless Zero-Storage Architecture</div>
             <h1>NEXCODE</h1>
-            <p class="lead">Convert any digital file — byte for byte — into a self-contained <span class="mono">.nxc</span> binary container and scannable 2D visual matrix. Recover, verify SHA-256, preview, and download completely offline.</p>
+            <p class="lead">Convert any digital file into a self-contained <span class="mono">.nxc</span> v2 container with real content-aware compression (<strong>Zstandard</strong>, <strong>zlib</strong>, <strong>LZMA</strong>, or lossless passthrough). Original files are <strong>never stored on Render</strong>; your library stays locally in your browser.</p>
           </div>
           <div class="btn-row">
             <button class="btn btn-primary" type="button" data-goto="create">Create NEXCODE</button>
@@ -89,47 +89,47 @@
 
         <div class="grid-4" style="margin-bottom: 24px;">
           <div class="metric-box">
-            <div class="metric-label">Saved Codes</div>
+            <div class="metric-label">Saved Locally (Device)</div>
             <div class="metric-value mono" id="stat-total-codes">0</div>
-            <div class="metric-sub" id="stat-storage-sub">Stored locally</div>
+            <div class="metric-sub">Browser IndexedDB only</div>
           </div>
           <div class="metric-box">
             <div class="metric-label">Original Bytes</div>
             <div class="metric-value mono" id="stat-orig-bytes">0 B</div>
-            <div class="metric-sub">Lossless binary preservation</div>
+            <div class="metric-sub">Recovered byte-for-byte</div>
           </div>
           <div class="metric-box">
-            <div class="metric-label">Encrypted Codes</div>
-            <div class="metric-value mono" id="stat-encrypted">0</div>
-            <div class="metric-sub">AES-256-GCM + scrypt</div>
+            <div class="metric-label">Container Bytes</div>
+            <div class="metric-value mono" id="stat-cont-bytes">0 B</div>
+            <div class="metric-sub">Real encoded output total</div>
           </div>
           <div class="metric-box">
-            <div class="metric-label">Modes</div>
-            <div class="metric-value mono" id="stat-modes">0 / 0</div>
-            <div class="metric-sub">Single (A) / Segmented (B)</div>
+            <div class="metric-label">Server File Storage</div>
+            <div class="metric-value mono" style="color: var(--ok);">0 B</div>
+            <div class="metric-sub">Stateless · temp wiped</div>
           </div>
         </div>
 
         <div class="grid-2" style="margin-bottom: 24px;">
           <article class="action-card">
-            <div class="badge badge-accent" style="width: fit-content;">Encode</div>
+            <div class="badge badge-accent" style="width: fit-content;">Encode &amp; Compress</div>
             <h2>Create NEXCODE</h2>
-            <p>Upload PDF, images, video, audio, archives, documents, text, or arbitrary binaries. Extensions are never used to restrict encoding. Choose optional zlib compression, AES-256-GCM encryption, and Reed-Solomon error correction.</p>
+            <p>Choose <strong>Client-Side Web Worker</strong> (original file never leaves your device) or <strong>Stateless API</strong> (Zstandard, LZMA, AES-256-GCM, RS ECC, and visual PNG generation with immediate temp deletion). Every output displays real measured sizes and overhead.</p>
             <div><button class="btn btn-primary" type="button" data-goto="create">Open Encoder</button></div>
           </article>
 
           <article class="action-card">
-            <div class="badge badge-ok" style="width: fit-content;">Decode &amp; Verify</div>
+            <div class="badge badge-ok" style="width: fit-content;">Offline Decode &amp; Verify</div>
             <h2>Scan NEXCODE</h2>
-            <p>Scan with your device camera, upload single or multi-segment visual PNG/JPEG/WEBP codes, or import a saved <span class="mono">.nxc</span> container. Every recovered file is SHA-256 verified before download is unlocked.</p>
+            <p>Decode saved <span class="mono">.nxc</span> v1/v2 containers locally in your browser Web Worker (zero network required) or scan visual PNG/JPEG/WEBP tiles &amp; camera frames using OpenCV. SHA-256 is verified before download.</p>
             <div><button class="btn" type="button" data-goto="scan">Open Scanner</button></div>
           </article>
         </div>
 
         <div class="panel">
-          <h2>Encoding Modes &amp; Physical Capacity Transparency</h2>
+          <h2>Honest Compression &amp; Visual Capacity Reference</h2>
           <p style="margin: 0 0 14px; font-size: 13.5px; color: var(--ink-secondary);">
-            NEXCODE composes established, well-studied techniques (SHA-256, CRC-32, GF(2⁸) Reed-Solomon, zlib, AES-256-GCM, perspective homography) into one versioned container specification. Visual capacities below are exact per monochrome tile with interleaved RS(255, 231) parity:
+            NEXCODE tests algorithms on file content and stores the selected algorithm ID directly inside the 64-byte <span class="mono">NXC v2</span> header. Already-compressed formats (<strong>JPG, PNG, WEBP, MP4, MKV, MP3, ZIP, RAR, 7Z</strong>) are preserved losslessly when recompression provides no meaningful saving.
           </p>
           <div class="table-wrap">
             <table>
@@ -148,7 +148,7 @@
             </table>
           </div>
           <div class="alert" style="margin-top: 14px;">
-            <strong>Honest Large-File Scope:</strong> Files up to <strong>100 GB</strong> are architecturally handled via bounded-memory streaming <span class="mono">.nxc</span> binary containers (<span class="mono">uint64</span> sizes &amp; chunk indices). Physically printing 100 GB as monochrome 2D visual tiles is <em>not</em> practical (~35M+ tiles at ~2.8 KB/tile); Mode B visual tile export is capped per request while preserving the full self-contained <span class="mono">.nxc</span> payload losslessly.
+            <strong>Large-File Reality:</strong> Files up to <strong>100 GB</strong> are supported architecturally via bounded-memory streaming <span class="mono">.nxc</span> containers using the offline CLI (<span class="mono">python -m nexcode.cli</span>). Browser tab RAM limits apply for huge files in-browser, and monochrome printed tiles are impractical at multi-GB scale.
           </div>
         </div>
       </section>
@@ -157,9 +157,9 @@
       <section class="page" id="page-create">
         <div class="page-header">
           <div>
-            <div class="page-eyebrow">Encoder · Mode A &amp; Mode B</div>
+            <div class="page-eyebrow">Encoder · NXC v2 · Zero Server Persistence</div>
             <h1>Create NEXCODE</h1>
-            <p class="lead">Select any binary file to wrap it in a versioned, checksummed <span class="mono">.nxc</span> container and generate its scannable visual code artifact(s).</p>
+            <p class="lead">Select any binary file to compress, package into a self-contained <span class="mono">.nxc</span> v2 container, and inspect real size metrics.</p>
           </div>
         </div>
 
@@ -171,7 +171,7 @@
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
                 </div>
                 <div class="dropzone-title">Drop any file here, or click to select</div>
-                <div class="dropzone-sub">All formats accepted as raw binary — no extension restrictions</div>
+                <div class="dropzone-sub">All formats accepted as raw binary — content inspected automatically</div>
                 <input type="file" id="encode-file-input" hidden />
               </div>
 
@@ -182,7 +182,7 @@
                 </div>
                 <div class="kv-grid">
                   <div class="kv-item">
-                    <div class="kv-label">File Size</div>
+                    <div class="kv-label">Original Size</div>
                     <div class="kv-val mono" id="encode-file-size">—</div>
                   </div>
                   <div class="kv-item">
@@ -194,15 +194,16 @@
                     <div class="kv-val" id="encode-est-mode">—</div>
                   </div>
                   <div class="kv-item">
-                    <div class="kv-label">Estimated Visual Tiles</div>
+                    <div class="kv-label">Visual Tiles (Uncompressed Est.)</div>
                     <div class="kv-val mono" id="encode-est-tiles">—</div>
                   </div>
                 </div>
+                <div id="encode-ram-warning" class="alert alert-warn hidden"></div>
               </div>
 
               <div class="progress-wrap hidden" id="encode-progress-wrap">
                 <div class="progress-head">
-                  <span id="encode-progress-label">Uploading &amp; encoding…</span>
+                  <span id="encode-progress-label">Encoding…</span>
                   <span class="mono" id="encode-progress-pct">0%</span>
                 </div>
                 <div class="progress-track">
@@ -217,32 +218,60 @@
               </div>
             </div>
 
-            <!-- Generated Code Result -->
+            <!-- Generated Code Result + Honest Size Report -->
             <div class="panel hidden" id="encode-result-panel">
               <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:10px;">
                 <h2 style="margin:0;">Generated NEXCODE</h2>
                 <div class="btn-row" id="encode-result-badges"></div>
               </div>
 
-              <div class="kv-grid">
-                <div class="kv-item">
-                  <div class="kv-label">NEXCODE ID</div>
-                  <div class="kv-val mono" id="res-code-id">—</div>
+              <div class="grid-3" style="margin-bottom: 14px;">
+                <div class="metric-box" style="padding: 12px 14px;">
+                  <div class="metric-label">Original Size</div>
+                  <div class="metric-value mono" style="font-size: 18px;" id="res-orig-size">—</div>
                 </div>
-                <div class="kv-item">
-                  <div class="kv-label">Original SHA-256</div>
-                  <div class="kv-val mono" style="font-size:12px;" id="res-sha256">—</div>
+                <div class="metric-box" style="padding: 12px 14px;">
+                  <div class="metric-label">Compressed Payload</div>
+                  <div class="metric-value mono" style="font-size: 18px;" id="res-comp-payload">—</div>
                 </div>
-                <div class="kv-item">
-                  <div class="kv-label">Original / Container Size</div>
-                  <div class="kv-val mono" id="res-sizes">—</div>
-                </div>
-                <div class="kv-item">
-                  <div class="kv-label">Chunks / Visual Tiles</div>
-                  <div class="kv-val mono" id="res-chunks-tiles">—</div>
+                <div class="metric-box" style="padding: 12px 14px;">
+                  <div class="metric-label">Final .nxc Container</div>
+                  <div class="metric-value mono" style="font-size: 18px;" id="res-cont-size">—</div>
                 </div>
               </div>
 
+              <div class="kv-grid">
+                <div class="kv-item">
+                  <div class="kv-label">Compression Percentage</div>
+                  <div class="kv-val mono" id="res-comp-pct">—</div>
+                </div>
+                <div class="kv-item">
+                  <div class="kv-label">Encoding Overhead</div>
+                  <div class="kv-val mono" id="res-overhead">—</div>
+                </div>
+                <div class="kv-item">
+                  <div class="kv-label">Algorithm Selected</div>
+                  <div class="kv-val mono" id="res-comp-alg">—</div>
+                </div>
+                <div class="kv-item">
+                  <div class="kv-label">Processing Time</div>
+                  <div class="kv-val mono" id="res-time-ms">—</div>
+                </div>
+                <div class="kv-item">
+                  <div class="kv-label">NEXCODE ID</div>
+                  <div class="kv-val mono" style="font-size:12px;" id="res-code-id">—</div>
+                </div>
+                <div class="kv-item">
+                  <div class="kv-label">Processed By</div>
+                  <div class="kv-val mono" style="font-size:12px;" id="res-proc-loc">—</div>
+                </div>
+                <div class="kv-item" style="grid-column: 1 / -1;">
+                  <div class="kv-label">Original SHA-256</div>
+                  <div class="kv-val mono" style="font-size:12px;" id="res-sha256">—</div>
+                </div>
+              </div>
+
+              <div id="res-comp-reason" class="alert" style="margin-top: 10px;"></div>
               <div id="res-visual-note" class="alert alert-warn hidden"></div>
 
               <div class="visual-stage hidden" id="res-visual-stage" style="margin-top:16px;">
@@ -252,18 +281,39 @@
               </div>
 
               <div class="btn-row" style="margin-top: 18px;">
-                <button class="btn btn-primary" id="btn-save-code" type="button">Save NEXCODE</button>
+                <button class="btn btn-primary" id="btn-save-code" type="button">Save to Device (My Codes)</button>
                 <a class="btn" id="btn-export-nxc" download>Export .nxc Container</a>
+                <button class="btn hidden" id="btn-gen-visual" type="button">Render Visual PNG</button>
                 <a class="btn hidden" id="btn-export-png" download>Export Visual PNG</a>
                 <a class="btn hidden" id="btn-export-zip" download>Export All Tiles (.zip)</a>
-                <button class="btn" id="btn-verify-now" type="button">Test Decode &amp; Verify</button>
+                <button class="btn" id="btn-verify-now" type="button">Verify Offline Now</button>
               </div>
             </div>
           </div>
 
           <!-- Options Column -->
           <div class="panel">
-            <h2>Encoding Options</h2>
+            <h2>Processing &amp; Compression</h2>
+
+            <div class="field">
+              <label for="opt-engine">Processing Engine</label>
+              <select class="select" id="opt-engine">
+                <option value="browser">On-Device Web Worker (original never leaves device)</option>
+                <option value="api" selected>Stateless API (Zstd / LZMA / AES-256-GCM / Visual PNG)</option>
+              </select>
+              <span class="field-hint">Even on the Stateless API, zero original files are stored — temp files are wiped immediately after encoding.</span>
+            </div>
+
+            <div class="field">
+              <label for="opt-comp-strategy">Compression Algorithm</label>
+              <select class="select" id="opt-comp-strategy">
+                <option value="auto" selected>Auto (content-aware: Zstd / zlib / LZMA / none)</option>
+                <option value="zstd">Zstandard (zstd — fast &amp; high ratio)</option>
+                <option value="zlib">DEFLATE (zlib — browser-compatible)</option>
+                <option value="lzma">LZMA/XZ (max ratio for text/docs)</option>
+                <option value="none">None (lossless raw passthrough)</option>
+              </select>
+            </div>
 
             <div class="field">
               <label for="opt-profile">Visual Matrix Density</label>
@@ -273,24 +323,12 @@
                 <option value="dense">Dense — 128×128 (high capacity, 1,812 B/tile)</option>
                 <option value="ultra">Ultra — 160×160 (max monochrome, 2,852 B/tile)</option>
               </select>
-              <span class="field-hint">Higher density fits more bytes per visual tile; lower density scans faster on phone cameras.</span>
-            </div>
-
-            <div class="toggle-row">
-              <div class="toggle-info">
-                <strong>Adaptive Compression (zlib)</strong>
-                <span>Applied per chunk only when strictly smaller</span>
-              </div>
-              <label class="switch">
-                <input type="checkbox" id="opt-compress" checked />
-                <span class="slider"></span>
-              </label>
             </div>
 
             <div class="toggle-row">
               <div class="toggle-info">
                 <strong>Container Reed-Solomon ECC</strong>
-                <span>Adds GF(2⁸) parity bytes inside .nxc chunks</span>
+                <span>Adds GF(2⁸) parity bytes inside .nxc (API engine)</span>
               </div>
               <label class="switch">
                 <input type="checkbox" id="opt-ecc" />
@@ -300,8 +338,8 @@
 
             <div class="toggle-row">
               <div class="toggle-info">
-                <strong>Save to Local Library</strong>
-                <span>Immediately list under My Codes</span>
+                <strong>Save Locally to My Codes (IndexedDB)</strong>
+                <span>Stored strictly inside this browser, never on Render</span>
               </div>
               <label class="switch">
                 <input type="checkbox" id="opt-save-lib" checked />
@@ -312,7 +350,7 @@
             <div class="field" style="margin-top: 14px;">
               <label for="opt-password">Optional Encryption Password (AES-256-GCM)</label>
               <input class="input" type="password" id="opt-password" placeholder="Leave blank for unencrypted container" autocomplete="new-password" />
-              <span class="field-hint">Uses scrypt key derivation + unique per-chunk nonce and AAD binding. Cannot be recovered if forgotten.</span>
+              <span class="field-hint">Requires Stateless API engine (`scrypt` + AES-256-GCM). Cannot be recovered if forgotten.</span>
             </div>
 
             <div class="field">
@@ -332,16 +370,16 @@
       <section class="page" id="page-scan">
         <div class="page-header">
           <div>
-            <div class="page-eyebrow">Decoder · OpenCV Scanner &amp; Verifier</div>
+            <div class="page-eyebrow">Decoder · Offline Web Worker &amp; OpenCV Scanner</div>
             <h1>Scan NEXCODE</h1>
-            <p class="lead">Recover files from a live camera, uploaded visual PNG/JPEG/WEBP tile(s), or a saved <span class="mono">.nxc</span> container. Every byte is SHA-256 verified before download.</p>
+            <p class="lead">Recover files offline directly in your browser (unencrypted <span class="mono">none</span>/<span class="mono">zlib</span>) or via stateless OpenCV/Zstd/AES decoding.</p>
           </div>
         </div>
 
         <div class="panel">
           <div class="tabs" role="tablist">
-            <button class="tab-btn active" id="tab-btn-image" data-tab="scan-image" type="button">Upload Visual Image(s)</button>
-            <button class="tab-btn" id="tab-btn-container" data-tab="scan-container" type="button">Import .nxc Container</button>
+            <button class="tab-btn active" id="tab-btn-container" data-tab="scan-container" type="button">Import .nxc Container</button>
+            <button class="tab-btn" id="tab-btn-image" data-tab="scan-image" type="button">Upload Visual Image(s)</button>
             <button class="tab-btn" id="tab-btn-camera" data-tab="scan-camera" type="button">Camera Scanner</button>
           </div>
 
@@ -350,8 +388,30 @@
             <input class="input" type="password" id="scan-password" placeholder="Leave empty for unencrypted codes" autocomplete="current-password" />
           </div>
 
-          <!-- Tab 1: Upload Visual Image(s) -->
-          <div class="tab-pane active" id="pane-scan-image">
+          <!-- Tab 1: Import .nxc Container -->
+          <div class="tab-pane active" id="pane-scan-container">
+            <div class="dropzone" id="scan-nxc-dropzone" tabindex="0" role="button">
+              <div class="dropzone-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+              </div>
+              <div class="dropzone-title">Drop a saved .nxc container (v1 or v2)</div>
+              <div class="dropzone-sub">Decodes offline via Web Worker when possible, or falls back seamlessly to Stateless API for zstd/lzma/AES/ECC</div>
+              <input type="file" id="scan-nxc-input" accept=".nxc,application/octet-stream" hidden />
+            </div>
+
+            <div id="inspect-nxc-box" class="hidden" style="margin-top: 16px;">
+              <h3>Detected Container Metadata</h3>
+              <div class="kv-grid" id="inspect-nxc-kv"></div>
+            </div>
+
+            <div class="btn-row" style="margin-top: 16px;">
+              <button class="btn btn-primary" id="btn-decode-nxc" type="button" disabled>Decode &amp; Verify .nxc</button>
+              <button class="btn" id="btn-clear-scan-nxc" type="button">Clear</button>
+            </div>
+          </div>
+
+          <!-- Tab 2: Upload Visual Image(s) -->
+          <div class="tab-pane" id="pane-scan-image">
             <div class="dropzone" id="scan-image-dropzone" tabindex="0" role="button">
               <div class="dropzone-icon">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
@@ -364,28 +424,6 @@
             <div class="btn-row" style="margin-top: 16px;">
               <button class="btn btn-primary" id="btn-scan-images" type="button" disabled>Scan &amp; Recover</button>
               <button class="btn" id="btn-clear-scan-images" type="button">Clear</button>
-            </div>
-          </div>
-
-          <!-- Tab 2: Import .nxc Container -->
-          <div class="tab-pane" id="pane-scan-container">
-            <div class="dropzone" id="scan-nxc-dropzone" tabindex="0" role="button">
-              <div class="dropzone-icon">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
-              </div>
-              <div class="dropzone-title">Drop a saved .nxc container file</div>
-              <div class="dropzone-sub">Inspects format version &amp; metadata first, then decodes and verifies SHA-256</div>
-              <input type="file" id="scan-nxc-input" accept=".nxc,application/octet-stream" hidden />
-            </div>
-
-            <div id="inspect-nxc-box" class="hidden" style="margin-top: 16px;">
-              <h3>Detected Container Metadata</h3>
-              <div class="kv-grid" id="inspect-nxc-kv"></div>
-            </div>
-
-            <div class="btn-row" style="margin-top: 16px;">
-              <button class="btn btn-primary" id="btn-decode-nxc" type="button" disabled>Decode &amp; Verify .nxc</button>
-              <button class="btn" id="btn-clear-scan-nxc" type="button">Clear</button>
             </div>
           </div>
 
@@ -410,10 +448,9 @@
             <div id="camera-segment-slots" class="segment-slots"></div>
           </div>
 
-          <!-- Shared Decoding Progress & Errors -->
           <div class="progress-wrap hidden" id="scan-progress-wrap">
             <div class="progress-head">
-              <span id="scan-progress-label">Scanning &amp; verifying integrity…</span>
+              <span id="scan-progress-label">Decoding &amp; verifying integrity…</span>
               <span class="mono" id="scan-progress-pct">0%</span>
             </div>
             <div class="progress-track">
@@ -431,6 +468,7 @@
             <h2 style="margin:0;">Recovered File</h2>
             <div class="btn-row">
               <span class="badge badge-ok" id="rec-verified-badge">SHA-256 VERIFIED</span>
+              <span class="badge" id="rec-loc-badge">—</span>
               <span class="badge hidden" id="rec-ecc-badge"></span>
             </div>
           </div>
@@ -449,7 +487,7 @@
               <div class="kv-val mono" id="rec-size">—</div>
             </div>
             <div class="kv-item">
-              <div class="kv-label">MIME Type</div>
+              <div class="kv-label">Compression / MIME</div>
               <div class="kv-val mono" id="rec-mime">—</div>
             </div>
             <div class="kv-item" style="grid-column: 1 / -1;">
@@ -460,7 +498,7 @@
 
           <div class="btn-row" style="margin-top: 14px;">
             <a class="btn btn-primary" id="btn-rec-download" download>Download Verified Original</a>
-            <button class="btn hidden" id="btn-rec-preview" type="button">Toggle Preview</button>
+            <button class="btn hidden" id="btn-rec-preview" type="button">Show Preview</button>
           </div>
 
           <div id="rec-preview-note" class="alert hidden"></div>
@@ -468,13 +506,13 @@
         </div>
       </section>
 
-      <!-- ==================== 4. MY CODES ==================== -->
+      <!-- ==================== 4. MY CODES (LOCAL INDEXEDDB) ==================== -->
       <section class="page" id="page-codes">
         <div class="page-header">
           <div>
-            <div class="page-eyebrow">Local Library</div>
+            <div class="page-eyebrow">Browser-Local IndexedDB · Zero Server Storage</div>
             <h1>My Codes</h1>
-            <p class="lead">Self-contained NEXCODE containers stored locally for instant offline export, verification, and recovery.</p>
+            <p class="lead">All saved self-contained <span class="mono">.nxc</span> codes live strictly inside this browser on your device — never on Render.</p>
           </div>
           <div class="btn-row">
             <input class="input" id="codes-search" placeholder="Search filename or Code ID…" style="width: 240px;" />
@@ -489,14 +527,14 @@
                 <tr>
                   <th>Original Filename</th>
                   <th>Code ID</th>
-                  <th>Mode</th>
-                  <th>Size</th>
+                  <th>Alg / Size</th>
+                  <th>Savings</th>
                   <th>Created</th>
                   <th>Actions</th>
                 </tr>
               </thead>
               <tbody id="codes-table-body">
-                <tr><td colspan="6" style="padding: 28px; text-align:center; color: var(--ink-muted);">No saved NEXCODEs yet. Create one to get started.</td></tr>
+                <tr><td colspan="6" style="padding: 28px; text-align:center; color: var(--ink-muted);">No saved NEXCODEs in this browser yet.</td></tr>
               </tbody>
             </table>
           </div>
@@ -509,51 +547,44 @@
           <div>
             <div class="page-eyebrow">Preferences &amp; Architecture</div>
             <h1>Settings</h1>
-            <p class="lead">Configure offline storage, optional encrypted cloud sync, default encoding parameters, and appearance.</p>
+            <p class="lead">Preferences persist strictly inside your browser (<span class="mono">localStorage</span>). Render stores zero user data.</p>
           </div>
         </div>
 
         <div class="grid-2">
           <div class="panel">
-            <h2>Storage Architecture</h2>
-
-            <div class="field">
-              <label for="set-storage-mode">Storage Mode</label>
-              <select class="select" id="set-storage-mode">
-                <option value="local">Local Mode — Offline only (recommended)</option>
-                <option value="cloud">Optional Cloud Mode — Sync encrypted containers</option>
-              </select>
-              <span class="field-hint">Even in Cloud Mode, every .nxc artifact contains the complete encoded payload — never just a URL or ID.</span>
+            <h2>Zero-Storage Architecture Status</h2>
+            <div class="alert alert-ok" style="margin-top: 0;">
+              <strong>Stateless Server Mode Active:</strong> Uploaded files are processed in temporary request directories and deleted immediately. Saved libraries reside in your device's <strong>IndexedDB</strong>.
             </div>
-
-            <div class="field" id="cloud-endpoint-field">
-              <label for="set-cloud-endpoint">Optional Cloud Endpoint URL</label>
-              <input class="input mono" id="set-cloud-endpoint" placeholder="https://example.invalid/nexcode-sync" />
-              <span class="field-hint">Must use HTTPS (or http://localhost for local testing). Leave empty to stay fully offline.</span>
-            </div>
-
-            <div class="toggle-row">
-              <div class="toggle-info">
-                <strong>Require Encryption in Cloud Mode</strong>
-                <span>Prevent syncing unencrypted containers remotely</span>
+            <div class="kv-grid" style="margin-top: 16px;">
+              <div class="kv-item">
+                <div class="kv-label">Server Database</div>
+                <div class="kv-val mono">None</div>
               </div>
-              <label class="switch">
-                <input type="checkbox" id="set-cloud-enc" checked />
-                <span class="slider"></span>
-              </label>
+              <div class="kv-item">
+                <div class="kv-label">Original File Retention</div>
+                <div class="kv-val mono">0 seconds (temp deleted)</div>
+              </div>
+              <div class="kv-item">
+                <div class="kv-label">Supported Codecs</div>
+                <div class="kv-val mono">none, zlib, zstd, lzma</div>
+              </div>
+              <div class="kv-item">
+                <div class="kv-label">Offline CLI Tool</div>
+                <div class="kv-val mono">python -m nexcode.cli</div>
+              </div>
             </div>
-
-            <div class="alert" id="set-cloud-status" style="margin-top: 14px;">Local offline storage active.</div>
           </div>
 
           <div class="panel">
-            <h2>Encoder &amp; Display Defaults</h2>
+            <h2>Defaults &amp; Appearance</h2>
 
             <div class="field">
               <label for="set-profile">Default Visual Profile</label>
               <select class="select" id="set-profile">
                 <option value="compact">Compact (64×64)</option>
-                <option value="standard">Standard (96×96)</option>
+                <option value="standard" selected>Standard (96×96)</option>
                 <option value="dense">Dense (128×128)</option>
                 <option value="ultra">Ultra (160×160)</option>
               </select>
@@ -562,18 +593,6 @@
             <div class="field">
               <label for="set-max-tiles">Max Visual Tiles per Export</label>
               <input class="input mono" type="number" id="set-max-tiles" min="1" max="1024" value="256" />
-              <span class="field-hint">Protects disk space on very large files; full .nxc container is always saved regardless.</span>
-            </div>
-
-            <div class="toggle-row">
-              <div class="toggle-info">
-                <strong>Adaptive Compression by Default</strong>
-                <span>zlib per chunk when beneficial</span>
-              </div>
-              <label class="switch">
-                <input type="checkbox" id="set-compress" checked />
-                <span class="slider"></span>
-              </label>
             </div>
 
             <div class="toggle-row">
@@ -599,7 +618,7 @@
             </div>
 
             <div class="btn-row" style="margin-top: 18px;">
-              <button class="btn btn-primary" id="btn-save-settings" type="button">Save Settings</button>
+              <button class="btn btn-primary" id="btn-save-settings" type="button">Save Preferences</button>
             </div>
           </div>
         </div>
@@ -607,7 +626,7 @@
         <div class="panel">
           <h2>Visual Tile Capacity Calculator</h2>
           <p style="margin: 0 0 12px; font-size: 13.5px; color: var(--ink-secondary);">
-            Inspect exact monochrome tile requirements for target file sizes from 1 MB to 100 GB (assuming uncompressed binary payload):
+            Exact monochrome tile requirements for target file sizes from 1 MB to 100 GB (assuming uncompressed binary payload):
           </p>
           <div class="btn-row" style="margin-bottom: 14px;">
             <button class="btn btn-sm calc-preset" data-bytes="1048576" type="button">1 MB</button>
@@ -624,6 +643,7 @@
 
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
+  <script src="/js/library.js"></script>
   <script src="/js/api.js"></script>
   <script src="/js/camera.js"></script>
   <script src="/js/app.js"></script>
