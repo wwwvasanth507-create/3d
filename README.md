@@ -1,41 +1,48 @@
 # NEXCODE v0.2
 
-**Stateless Universal File-to-Code Encoding, Compression, Scanning & Recovery**
+**100% Client-Side Universal File-to-Code Encoding, Visual Scanning & Recovery**
 
-NEXCODE v0.2 fixes two core architectural requirements:
-1. **Zero Original File Storage on Render:** Uploaded files are processed strictly inside scoped temporary directories deleted immediately after encoding/decoding (or via FastAPI `BackgroundTask` after streaming finishes). No server-side database, library folder, or file URL substitutes for the encoded payload. Your **My Codes** library lives strictly inside your browser's **IndexedDB**.
-2. **Real Content-Aware Compression (`NXC v2`):** Supports **Zstandard (`zstd`)**, **zlib (`DEFLATE`)**, **LZMA/XZ**, and **lossless passthrough (`none`)**. Already-compressed formats (`JPG`, `PNG`, `WEBP`, `MP4`, `MKV`, `MP3`, `ZIP`, `RAR`, `7Z`) are preserved losslessly when recompression does not shrink them.
+NEXCODE v0.2 runs **entirely inside your browser** with **zero file uploads, zero backend APIs, zero third-party CDNs, and zero Node.js/npm runtime in production**. Render hosts static assets (`app/static/`) only.
 
-## Quick Start
+- **Live Static Site:** `https://nexcode-xu2s.onrender.com`
+- **Format Compatibility:** Encodes `NXC v2`; decodes both legacy `NXC v1` and `NXC v2` byte-for-byte across Browser JS and Python CLI.
 
-### Web App (Local or Render)
+## What Runs 100% Locally in the Browser (`app/static/js/core/`)
+
+- **Container Format (`format.js`):** Fixed 64-byte header, canonical metadata JSON, chunk framing, 64-byte EOF footer (`v1` & `v2`).
+- **Streaming Encoder/Decoder (`encoder.js`, `decoder.js`, `worker.js`):** Dedicated ES-module Web Worker using `Blob.slice()`, OPFS temp files (auto-cleaned), transferable `ArrayBuffer`s, cooperative cancellation (`AbortController`), and File System Access API (`showSaveFilePicker`) where supported.
+- **Compression (`compression.js`):** Content-aware magic-byte detection + native `CompressionStream("deflate")` / `DecompressionStream("deflate")` (RFC 1950 `zlib`, byte-compatible with Python). Already-compressed formats (`JPG`, `PNG`, `WEBP`, `MP4`, `MKV`, `MP3`, `ZIP`) stay lossless raw when compression doesn't save space.
+- **Cryptography & Integrity (`hash.js`, `scrypt.js`, `crypto.js`):** Streaming incremental SHA-256, IEEE CRC-32, pure-JS RFC 7914 `scrypt` (`N=16384, r=8, p=1`), and WebCrypto AES-256-GCM with per-chunk nonces & AAD binding.
+- **Error Correction (`ecc.js`):** Pure-JS GF(2⁸) Reed-Solomon (`0x11D`) with round-robin byte interleaving.
+- **Visual Codes & Scanner (`visual.js`, `zip.js`, `scanner.js`):** Mode A single PNG & Mode B multi-tile PNGs + contact sheet + offline pure-JS ZIP bundle. Scanning supports both **built-in Pure-JS** (1:1:3:1:1 finder + square-ring check + 8-DOF homography) and **optional self-hosted OpenCV.js 4.10.0** (`app/static/vendor/opencv.js`, lazy-loaded on Scan only).
+- **Local Library (`library.js`):** `My Codes` lives strictly inside browser `IndexedDB`.
+
+## Optional Offline Python CLI (For Zstd, LZMA & Multi-GB / 100 GB Files)
+
 ```bash
 pip install -r requirements.txt
-uvicorn app.main:app --host 0.0.0.0 --port 8000
-```
-
-### Offline Streaming CLI (Recommended for Multi-GB / 100 GB Files)
-```bash
 python3 -m nexcode.cli encode input.bin output.nxc --strategy auto
 python3 -m nexcode.cli inspect output.nxc
 python3 -m nexcode.cli decode output.nxc recovered.bin
 ```
 
-### Client-Side Web Worker
-Select **On-Device Web Worker** on the **Create** page (or drop any unencrypted `none`/`zlib` `.nxc` on the **Scan** page) to encode and decode **100% locally in your browser** — original files never leave your device.
+## Run Local Static Preview
 
-## Run Automated Tests
 ```bash
+python3 -m http.server -d app/static 8000
+# or with restrictive CSP preview headers:
+uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+## Run All Automated Tests (Python + Pure-JS + Cross-Language + Privacy Audit)
+
+```bash
+node tests/js/test_core.mjs
 python3 -m pytest -v
 ```
 
-## Deploy on Render (Stateless)
-This repository includes [render.yaml](render.yaml) (Python 3.12, `singapore` region, `/api/health` check):
-1. Open [render.com](https://render.com) → **New +** → **Blueprint** → connect `wwwvasanth507-create/3d` (`main`).
-2. Render deploys NEXCODE statelessly with **zero persistent user-file storage**.
-3. Save/export your self-contained `.nxc` container or visual PNG/ZIP to keep copies permanently.
-
 ## Documentation
+
+- [Client-First Migration Log & Browser Matrix](docs/CLIENT_FIRST_MIGRATION_LOG.md)
 - [Binary Container & Visual Frame Spec (`NXC v1/v2` / `NXVT v1`)](docs/NXC_SPEC_V1.md)
-- [Migration Guide: v0.1 → v0.2](docs/MIGRATION_V01_TO_V02.md)
 - [Architecture, Security & Capacity Analysis](docs/ARCHITECTURE.md)

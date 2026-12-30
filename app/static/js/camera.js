@@ -1,100 +1,83 @@
-/* NEXCODE v0.1 — WebRTC Camera Scanner & Multi-Segment Frame Queue */
+/**
+ * NEXCODE v0.2 — 100% Client-Side WebRTC Camera Scanner
+ * Captures frames on-device and decodes directly using core/scanner.js (OpenCV.js / Pure-JS).
+ * ZERO frames are ever uploaded to any server.
+ */
 
-window.NexCamera = (() => {
-  let stream = null;
-  let capturedBlobs = new Map(); // tile_index -> Blob
-  let activeCodeId = null;
-  let expectedTotal = 0;
+import { scanImageRgba } from "./core/scanner.js";
 
-  function resetQueue() {
-    capturedBlobs = new Map();
-    activeCodeId = null;
-    expectedTotal = 0;
+let stream = null;
+let capturedTiles = new Map(); // tile_index -> DecodedTile
+let activeCodeId = null;
+let expectedTotal = 0;
+
+export function resetQueue() {
+  capturedTiles = new Map();
+  activeCodeId = null;
+  expectedTotal = 0;
+}
+
+export async function start(videoEl) {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    throw new Error(
+      "Camera API unavailable in this browser context. Use HTTPS or localhost, or upload saved NEXCODE image(s)."
+    );
   }
+  stop(videoEl);
+  stream = await navigator.mediaDevices.getUserMedia({
+    video: {
+      facingMode: { ideal: "environment" },
+      width: { ideal: 1280 },
+      height: { ideal: 960 },
+    },
+    audio: false,
+  });
+  videoEl.srcObject = stream;
+  await videoEl.play();
+}
 
-  async function start(videoEl) {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      throw new Error(
-        "Camera API unavailable in this browser context. Use HTTPS or localhost, or upload a saved NEXCODE image."
-      );
-    }
-    stop(videoEl);
-    stream = await navigator.mediaDevices.getUserMedia({
-      video: {
-        facingMode: { ideal: "environment" },
-        width: { ideal: 1280 },
-        height: { ideal: 960 },
-      },
-      audio: false,
-    });
-    videoEl.srcObject = stream;
-    await videoEl.play();
+export function stop(videoEl) {
+  if (stream) {
+    stream.getTracks().forEach((t) => t.stop());
+    stream = null;
   }
+  if (videoEl) videoEl.srcObject = null;
+}
 
-  function stop(videoEl) {
-    if (stream) {
-      stream.getTracks().forEach((t) => t.stop());
-      stream = null;
-    }
-    if (videoEl) {
-      videoEl.srcObject = null;
-    }
+export function captureAndDecode(videoEl, canvasEl) {
+  const vw = videoEl.videoWidth;
+  const vh = videoEl.videoHeight;
+  if (!vw || !vh) throw new Error("Camera video stream not ready yet.");
+
+  canvasEl.width = vw;
+  canvasEl.height = vh;
+  const ctx = canvasEl.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(videoEl, 0, 0, vw, vh);
+  const imgData = ctx.getImageData(0, 0, vw, vh);
+
+  const tile = scanImageRgba(imgData.data, vw, vh);
+  if (activeCodeId && activeCodeId !== tile.code_id) {
+    throw new Error(
+      `Captured segment belongs to ${tile.code_id}, different from active code ${activeCodeId}. Restart camera to switch.`
+    );
   }
-
-  function captureCanvasBlob(videoEl, canvasEl) {
-    return new Promise((resolve, reject) => {
-      const vw = videoEl.videoWidth;
-      const vh = videoEl.videoHeight;
-      if (!vw || !vh) {
-        reject(new Error("Camera video stream not ready yet."));
-        return;
-      }
-      canvasEl.width = vw;
-      canvasEl.height = vh;
-      const ctx = canvasEl.getContext("2d");
-      ctx.drawImage(videoEl, 0, 0, vw, vh);
-      canvasEl.toBlob((blob) => {
-        if (!blob) reject(new Error("Failed to capture frame from camera."));
-        else resolve(blob);
-      }, "image/png");
-    });
-  }
-
-  async function captureAndQueue(videoEl, canvasEl) {
-    const blob = await captureCanvasBlob(videoEl, canvasEl);
-    const meta = await window.NexAPI.scanSingleFrame(blob);
-
-    if (activeCodeId && activeCodeId !== meta.code_id) {
-      throw new Error(
-        `Scanned segment belongs to ${meta.code_id}, different from active code ${activeCodeId}. Clear queue to switch.`
-      );
-    }
-    activeCodeId = meta.code_id;
-    expectedTotal = meta.total_tiles;
-    capturedBlobs.set(meta.tile_index, blob);
-
-    return {
-      meta,
-      codeId: activeCodeId,
-      received: Array.from(capturedBlobs.keys()).sort((a, b) => a - b),
-      total: expectedTotal,
-      complete: capturedBlobs.size === expectedTotal,
-    };
-  }
-
-  function getQueuedBlobs() {
-    return Array.from(capturedBlobs.entries())
-      .sort((a, b) => a[0] - b[0])
-      .map(([idx, blob]) => new File([blob], `cam_tile_${idx + 1}.png`, { type: "image/png" }));
-  }
+  activeCodeId = tile.code_id;
+  expectedTotal = tile.total_tiles;
+  capturedTiles.set(tile.tile_index, tile);
 
   return {
-    start,
-    stop,
-    captureAndQueue,
-    getQueuedBlobs,
-    resetQueue,
-    isRunning: () => Boolean(stream),
-    queueSize: () => capturedBlobs.size,
+    tile,
+    codeId: activeCodeId,
+    received: Array.from(capturedTiles.keys()).sort((a, b) => a - b),
+    total: expectedTotal,
+    complete: capturedTiles.size === expectedTotal,
   };
-})();
+}
+
+export function getQueuedTiles() {
+  return Array.from(capturedTiles.values()).sort((a, b) => a.tile_index - b.tile_index);
+}
+
+export function isRunning() {
+  return Boolean(stream);
+}
